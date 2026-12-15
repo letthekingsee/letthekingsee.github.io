@@ -189,6 +189,35 @@ try {
   await page.click('#menuBtn');
   check(!(await page.isVisible('#menuDropdown')), 'and closes it');
 
+  /* A real finger's swipe, sideways across the page. */
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  const swipe = async (fromX, toX, y = 500, dy = 0) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: fromX, y }] });
+    for (let i = 1; i <= 5; i++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: fromX + (toX - fromX) * i / 5, y: y + dy * i / 5 }] });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(250);
+  };
+  const showing = () => page.$eval('#tabbar .tab.active', (t) => t.dataset.screen);
+  await page.click('#tabbar .tab[data-screen="income"]');
+  await swipe(320, 80);
+  check(await showing() === 'priority', 'a swipe left moves to the next screen');
+  await swipe(80, 320);
+  await swipe(80, 320);
+  check(await showing() === 'bills', 'a swipe right moves back, one screen each time');
+  await swipe(320, 290);
+  await swipe(300, 220, 300, 200);
+  check(await showing() === 'bills', 'a short nudge or a scroll down the page stays put');
+  await page.click('#tabbar .tab[data-screen="floor"]');
+  await swipe(320, 80);
+  check(await showing() === 'floor', 'the last screen does not wrap round to the first');
+  await page.click('#menuBtn');
+  await swipe(80, 320);
+  check(await showing() === 'floor', 'no swiping while the menu is open');
+  await page.click('#menuBtn');
+
   const sent = gh.writes.map((w) => w.text).join('\n');
   check(!/1234|1,234|Sample Client|2400|Studio rent/.test(sent), 'nothing about money or clients is ever written to GitHub');
 

@@ -1,6 +1,6 @@
-var CACHE = 'runway-v12';
+var CACHE = 'runway-v13';
 var ASSETS = ['./', './index.html', './manifest.json', './icon.png', './styles/look.css', './styles/look-parts.css', './styles/look-sheets.css',
-  './fonts/figtree-latin.woff2', './ui/look-words.js', './lib/agent-entries.js', './lib/agent-crypto.js', './lib/agent-sync.js', './lib/agent-view.js',
+  './fonts/figtree-latin.woff2', './ui/look-words.js', './ui/swipe.js', './lib/agent-entries.js', './lib/agent-crypto.js', './lib/agent-sync.js', './lib/agent-view.js',
   './lib/move-rules.js', './lib/move-view.js'];
 
 self.addEventListener('install', function(e){
