@@ -155,6 +155,18 @@ try {
   check(small.length === 0, `every visible button is big enough to tap (${small.join(', ') || 'all'})`);
   check(errors.length === 0, `no errors on the page (${errors.join(' | ') || 'none'})`);
 
+  /* On a computer the app is one centred column: its tabs sit in the middle of the window (they sat 60px right). */
+  const wide = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  await wide.route('https://api.github.com/**', gh.handle);
+  const big = await wide.newPage();
+  await big.addInitScript((data) => { if (!localStorage.getItem('runway_v1')) localStorage.setItem('runway_v1', JSON.stringify(data)); }, SAMPLE);
+  await big.goto(URL_);
+  await big.waitForTimeout(600);
+  const off = await big.$eval('#tabbar', (t) => { const r = t.getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - window.innerWidth / 2); });
+  check(off <= 1, `at 1280 wide the tabs are centred on the window (${off.toFixed(1)}px off)`);
+  await big.screenshot({ path: path.join(SHOTS, '10-computer.png') });
+  await wide.close();
+
   /* A second device that already has Rounds set up: no paste needed. */
   const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
   await ctx2.route('https://api.github.com/**', gh.handle);
