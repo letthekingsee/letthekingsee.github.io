@@ -13,6 +13,8 @@ His money numbers live only in the browser's storage on each device (`localStora
   forms, the crew's parts): the computer look, below. Keep each file under 300 lines.
 - `ui/look-words.js`: the look's own words and sums (the day on the top, a row's dim date line, the floor's bar);
   pure, unit tested.
+- `ui/swipe.js`: swiping left or right on the page moves to the next or previous tab (no wrap at the ends; not while
+  a sheet or the menu is open, nor from a field). `swipeTo` is pure, unit tested.
 - `lib/agent-entries.js`: how a crew entry changes the money data (pure, unit tested).
 - `lib/agent-crypto.js`: the device key pair and opening a locked entry (WebCrypto).
 - `lib/agent-sync.js`: finding the GitHub key, sending the device's public key once, checking the inbox.
