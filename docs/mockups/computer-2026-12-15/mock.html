@@ -1,0 +1,152 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face { font-family: "Figtree"; src: url("../../../fonts/figtree-latin.woff2") format("woff2"); font-weight: 300 900; }
+:root { --case:#E4D8BC; --case-low:#D6C9AA; --rim:#3A3F45; --page:#FDFDFA; --ink:#313D45; --dim:#6B757C; --faint:#CCD3D3;
+  --lit:#FBFCF8; --lit-edge:#E6ECE6; --mango:#FFD100; --tang:#FF8A3D; --late:#B4531A; --lamp:#8BD3A0; --flat:4px 4px 0 rgba(49,61,69,.28); }
+* { box-sizing: border-box; }
+html, body { margin:0; width:390px; height:844px; background:var(--case); color:var(--ink); font-family:"Figtree",sans-serif; font-size:17px; overflow:hidden; }
+.band { position:absolute; left:0; right:0; top:0; height:59px; display:flex; align-items:flex-start; justify-content:space-between; padding:17px 34px 0; font-weight:700; font-size:16px; }
+.band i { font-style:normal; font-size:12px; letter-spacing:.06em; }
+.case { position:absolute; left:0; right:0; top:59px; bottom:0; display:flex; flex-direction:column; padding:8px 8px 62px; background:linear-gradient(var(--case) 88%, var(--case-low)); }
+.glass { flex:1; min-height:0; padding:8px; background:var(--rim); border-radius:14px; box-shadow:inset 0 0 0 1.5px var(--ink); }
+.screen { position:relative; height:100%; display:flex; flex-direction:column; overflow:hidden; border-radius:22px / 16px;
+  background:radial-gradient(ellipse at 50% 46%, var(--lit) 35%, var(--lit-edge) 100%); }
+.screen::after { content:''; position:absolute; inset:0; pointer-events:none; z-index:3;
+  background:repeating-linear-gradient(to bottom, rgba(49,61,69,.05) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 62%, rgba(49,61,69,.20) 100%); }
+.brand { position:absolute; left:20px; bottom:26px; font-size:12px; font-weight:800; letter-spacing:.3em; color:#5C666D; }
+.lamp { position:absolute; right:22px; bottom:28px; width:9px; height:9px; border-radius:50%; background:var(--lamp); box-shadow:0 0 0 1.5px var(--ink); }
+.top { flex:none; height:44px; display:flex; align-items:center; justify-content:space-between; padding:0 12px 0 16px; background:var(--page); border-bottom:1.5px solid var(--ink); }
+.title { font-weight:800; font-size:13.5px; letter-spacing:.2em; }
+.top .r { display:flex; align-items:center; gap:10px; color:var(--dim); font-weight:700; font-size:12.5px; letter-spacing:.16em; }
+.ic { width:22px; height:22px; fill:none; stroke:var(--ink); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.tabs { flex:none; display:flex; justify-content:space-between; align-items:center; padding:5px 8px; border-bottom:1.5px solid var(--faint); }
+.tab { min-height:44px; display:flex; align-items:center; gap:5px; padding:0 7px; border-radius:3px; font-weight:700; font-size:11.5px; letter-spacing:.1em; }
+.tab span { display:block; padding:9px 0; }
+.tab.on { background:none; }
+.tab.on span.w { background:var(--ink); color:var(--page); padding:9px 8px; border-radius:3px; margin:0 -8px 0 -8px; }
+.tab.on { padding:0 8px; }
+.tab .n { background:var(--mango); padding:1px 5px; border-radius:3px; font-size:11px; letter-spacing:0; }
+.body { flex:1; min-height:0; overflow:hidden; }
+.foot { flex:none; height:28px; display:flex; align-items:center; justify-content:space-between; padding:0 16px; border-top:1.5px solid var(--faint);
+  font-size:10.5px; font-weight:600; letter-spacing:.18em; color:var(--dim); }
+.lab { display:flex; justify-content:space-between; align-items:baseline; padding:16px 16px 6px; font-size:11.5px; font-weight:700; letter-spacing:.18em; color:var(--dim); }
+.lab b { color:var(--ink); font-weight:700; letter-spacing:.04em; font-size:13px; }
+.row { display:flex; gap:12px; align-items:flex-start; padding:11px 16px; min-height:48px; }
+.row + .row, .rows .row { border-top:1px solid var(--faint); }
+.rows .row:first-child { border-top:0; }
+.tick { flex:none; width:24px; height:24px; border-radius:50%; border:1.5px solid var(--ink); margin-top:1px; }
+.tick.done { background:var(--ink); box-shadow:inset 0 0 0 3.5px var(--page); }
+.num { flex:none; width:26px; height:26px; border-radius:50%; border:1.5px solid var(--ink); display:grid; place-items:center; font-weight:800; font-size:13px; }
+.words { flex:1; min-width:0; }
+.t { font-size:17px; line-height:1.25; font-weight:500; }
+.d { font-size:13.5px; color:var(--dim); margin-top:3px; }
+.amt { flex:none; font-size:17px; font-weight:700; font-variant-numeric:tabular-nums; }
+.chip { flex:none; align-self:flex-start; margin-top:2px; font-size:10.5px; letter-spacing:.12em; font-weight:700; border:1px solid var(--dim); padding:3px 6px; border-radius:3px; }
+.chip.late { border-color:var(--tang); color:var(--late); }
+.chip.new { border-color:var(--ink); background:var(--mango); }
+.add { display:flex; align-items:center; gap:12px; padding:0 16px; min-height:48px; color:var(--dim); font-size:17px; border-top:1px solid var(--faint); }
+.pane { margin:14px 14px 4px 12px; padding:14px 16px 16px; background:#fff; border:1.5px solid var(--ink); border-radius:4px; box-shadow:var(--flat); }
+.pane .k { font-size:11.5px; font-weight:700; letter-spacing:.18em; color:var(--dim); }
+.big { font-size:56px; line-height:1.05; font-weight:800; letter-spacing:-.015em; font-variant-numeric:tabular-nums; margin:6px 0 8px; }
+.mid { font-size:38px; line-height:1.1; font-weight:800; letter-spacing:-.01em; font-variant-numeric:tabular-nums; margin:4px 0 8px; }
+.say { font-size:15.5px; line-height:1.35; }
+.btn { min-height:44px; display:inline-flex; align-items:center; justify-content:center; padding:0 14px; border:1.5px solid var(--ink); border-radius:4px;
+  font-weight:700; font-size:12px; letter-spacing:.1em; white-space:nowrap; background:none; }
+.btn.fill { background:var(--ink); color:var(--page); }
+.btn.sm { min-height:44px; padding:0 10px; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.open { padding:0 16px 14px 52px; }
+.open .d { margin:0 0 10px; }
+.two { display:grid; grid-template-columns:1fr 1fr; margin:0 16px; }
+.two > div { padding:4px 0 8px; } .two > div + div { border-left:1px solid var(--faint); padding-left:14px; }
+.two .k { font-size:10.5px; font-weight:700; letter-spacing:.14em; color:var(--dim); line-height:1.4; }
+.two .v { font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; margin-top:3px; }
+.fold { display:flex; justify-content:space-between; align-items:center; padding:0 16px; min-height:46px; border-top:1px solid var(--faint); font-size:11.5px; font-weight:700; letter-spacing:.18em; color:var(--dim); }
+.line { display:flex; justify-content:space-between; align-items:center; padding:0 16px; min-height:46px; border-top:1px solid var(--faint); font-size:15.5px; }
+.line b { font-variant-numeric:tabular-nums; }
+.crew { display:flex; align-items:center; gap:10px; padding:0 16px; min-height:50px; border-bottom:1px solid var(--faint); font-size:15px; }
+.crew i { width:9px; height:9px; border-radius:50%; background:var(--lamp); box-shadow:0 0 0 1.5px var(--ink); flex:none; }
+.crew span { flex:1; }
+.chev { display:flex; flex-direction:column; gap:4px; flex:none; }
+.chev div { width:44px; height:30px; border:1.5px solid var(--ink); border-radius:4px; display:grid; place-items:center; }
+.chev .off { border-color:var(--faint); } .chev .off .ic { stroke:var(--faint); }
+.pad { padding:0 16px; }
+
+:root { --green:#2D4A3E; --glow:#A9D8B8; --hi:#E4F5E9; }
+.tab.on span.w { background:var(--green); color:var(--glow); box-shadow:inset 0 0 0 1.5px var(--ink); }
+.pane.g { background:var(--green); color:var(--glow); }
+.pane.g .k { color:var(--glow); } .pane.g .say b { color:var(--hi); }
+.pane.g .big, .pane.g .mid { color:var(--hi); text-shadow:0 0 14px rgba(169,216,184,.45); }
+.btn.fill { background:var(--tang); color:var(--ink); }
+.chip.late { background:#FFE2CC; border-color:var(--tang); color:var(--ink); }
+.tick.done { background:var(--green); }
+.num.one { background:var(--mango); }
+.opt { position:absolute; right:14px; bottom:9px; width:46px; height:46px; border-radius:50%; border:1.5px solid var(--ink); background:var(--page); display:grid; place-items:center; box-shadow:0 3px 0 var(--ink); }
+.brand { bottom:27px; }
+.top .r { padding-right:4px; }
+.tab.on { background:var(--green); box-shadow:inset 0 0 0 1.5px var(--ink); padding:0 8px; }
+.tab.on span.w { background:none; box-shadow:none; margin:0; padding:9px 0; }
+.tab.on .n { box-shadow:0 0 0 1px var(--ink); }
+.tab { min-height:36px; } .tabs { padding:9px 8px; }
+</style></head><body>
+<div class="band"><span>9:41</span><i>SAMPLE NUMBERS</i></div>
+<div class="case"><div class="glass"><div class="screen">
+  <div class="top"><span class="title">LET THE KING SEE</span><span class="r">TUE DEC 15
+    </span></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="body" id="body"></div>
+  <div class="foot" id="foot"></div>
+</div></div><span class="brand">LET THE KING SEE</span><span class="opt"><svg class="ic" style="width:28px;height:28px" viewBox="0 0 22 22"><path d="M5 7h12M5 11h12M5 15h12"/></svg></span></div>
+<script>
+const plus = '<svg class="ic" viewBox="0 0 22 22"><path d="M11 5v12M5 11h12"/></svg>';
+const down = '<svg class="ic" viewBox="0 0 22 22" style="width:16px;height:16px"><path d="M6 9l5 5 5-5"/></svg>';
+const up = '<svg class="ic" viewBox="0 0 22 22"><path d="M6 13l5-5 5 5"/></svg>', dn = '<svg class="ic" viewBox="0 0 22 22"><path d="M6 9l5 5 5-5"/></svg>';
+const S = {
+ runway: { foot:['NEXT 30 DAYS','KEPT ON THIS PHONE'], html:
+  '<div class="pane g"><div class="k">CASH ON HAND</div><div class="big">$4,200.00</div><div class="say">You can cover everything and keep <b>$4,355.00</b>.</div></div>' +
+  '<div class="lab"><span>BANKS</span><b>2</b></div><div class="rows">' +
+  '<div class="row"><div class="words"><div class="t">Checking</div><div class="d">$1,045.00 going out</div></div><div class="amt">$2,400.00</div></div>' +
+  '<div class="row"><div class="words"><div class="t">Savings</div><div class="d">Nothing going out</div></div><div class="amt">$1,800.00</div></div></div>' +
+  '<div class="add">'+plus+'<span>Add an account</span></div>' +
+  '<div class="line"><span>Bills due in the next 30 days</span><b>$1,045.00</b></div>' +
+  '<div class="lab"><span>LEFT OVER</span></div><div class="two"><div><div class="k">WITH EXPECTED INCOME</div><div class="v">$4,355.00</div></div><div><div class="k">WITH LIKELY INCOME</div><div class="v">$4,655.00</div></div></div>' },
+ bills: { foot:['3 TO PAY','$140.00 PAID OF $1,185.00'], html:
+  '<div class="add" style="border-top:0">'+plus+'<span>Add a bill</span></div>' +
+  '<div class="lab" style="padding-top:8px"><span>TO PAY</span><b>3</b></div><div class="rows">' +
+  '<div class="row"><div class="tick"></div><div class="words"><div class="t">Phone</div><div class="d">Was due Mon Dec 14</div></div><span class="chip late">LATE</span><div class="amt">$85.00</div></div>' +
+  '<div class="open"><div class="d">Full $85.00, minimum $85.00. Paid from Checking.</div><div class="grid2"><span class="btn fill">PAID IN FULL</span><span class="btn">PAID MINIMUM</span><span class="btn">CHANGE</span><span class="btn">DELETE</span></div></div>' +
+  '<div class="row"><div class="tick"></div><div class="words"><div class="t">Software</div><div class="d">Due Thu Dec 17, in 2 days</div></div><div class="amt">$60.00</div></div>' +
+  '<div class="row"><div class="tick"></div><div class="words"><div class="t">Studio rent</div><div class="d">Due Sun Dec 20, in 5 days</div></div><div class="amt">$900.00</div></div></div>' +
+  '<div class="fold"><span>PAID &nbsp;1</span>'+down+'</div>' +
+  '<div class="pad" style="padding-top:14px;border-top:1px solid var(--faint)"><span class="btn" style="width:100%">START NEXT MONTH</span></div>' },
+ income: { foot:['2 COMING','$1,500.00 EXPECTED'], html:
+  '<div class="crew"><i></i><span>Rose logs invoices and payments here.</span><b style="font-size:11.5px;letter-spacing:.14em">ON</b></div>' +
+  '<div class="add" style="border-top:0">'+plus+'<span>Add income</span></div>' +
+  '<div class="lab" style="padding-top:8px"><span>COMING</span><b>2</b></div><div class="rows">' +
+  '<div class="row"><div class="tick"></div><div class="words"><div class="t">Sample retainer</div><div class="d">From Rose. Sun Dec 27, monthly.</div></div><span class="chip new">NEW</span><div class="amt">$1,200.00</div></div>' +
+  '<div class="row"><div class="tick"></div><div class="words"><div class="t">Booking deposit</div><div class="d">Fri Dec 18. Likely, not confirmed.</div></div><div class="amt">$300.00</div></div></div>' +
+  '<div class="fold"><span>CAME IN &nbsp;1</span></div><div class="row" style="border-top:0;padding-top:0"><div class="tick done"></div><div class="words"><div class="t" style="color:var(--dim)">Sample shoot</div><div class="d">Came in Fri Dec 11, into Checking</div></div><div class="amt" style="color:var(--dim)">$800.00</div></div>' +
+  '<div class="line"><span>Expected in the next 30 days</span><b>$1,500.00</b></div><div class="line" style="border-bottom:1px solid var(--faint)"><span>Of that, confirmed</span><b>$1,200.00</b></div>' },
+ priority: { foot:['3 DEBTS','MINIMUMS FIRST'], html:
+  '<div class="pane g"><div class="k">TOTAL DEBT</div><div class="mid">$6,240.00</div><div class="say">Every minimum gets paid first. Whatever is left goes to <b>number 1</b>.</div></div>' +
+  '<div class="lab"><span>DEADLINES FIRST</span><b>1</b></div><div class="rows"><div class="row"><div class="num one">1</div><div class="words"><div class="t">Sample card</div><div class="d">0% until Mar 1, 2027</div></div><div class="amt">$640.00</div></div></div>' +
+  '<div class="lab" style="border-top:1px solid var(--faint)"><span>THEN BY RATE</span><b>2</b></div><div class="rows">' +
+  '<div class="row"><div class="num">2</div><div class="words"><div class="t">Sample loan</div><div class="d">11.2%</div><div class="amt" style="margin-top:6px">$5,200.00</div></div><div class="chev"><div class="off">'+up+'</div><div>'+dn+'</div></div></div>' +
+  '<div class="row"><div class="num">3</div><div class="words"><div class="t">Old card</div><div class="d">Rate not set. Add it.</div><div class="amt" style="margin-top:6px">$400.00</div></div><div class="chev"><div>'+up+'</div><div class="off">'+dn+'</div></div></div></div>' +
+  '<div class="pad" style="padding-top:14px;border-top:1px solid var(--faint)"><span class="btn" style="width:100%">SUGGEST AN ORDER</span></div>' },
+ floor: { foot:['FLOOR $500.00','NOTHING UNDER IT'], html:
+  '<div class="pane g"><div class="k">ABOVE YOUR FLOOR</div><div class="big" style="font-size:52px">$3,855.00</div>' +
+  '<svg viewBox="0 0 300 74" style="display:block;width:100%;margin-top:6px" fill="none" stroke="#A9D8B8" stroke-width="1.5" stroke-linecap="round">' +
+  '<defs><pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#A9D8B8" stroke="none" opacity=".7"/></pattern></defs>' +
+  '<rect x="1" y="22" width="298" height="20" rx="2" fill="url(#dots)"/><rect x="1" y="22" width="34" height="20" rx="2" fill="#2D4A3E"/>' +
+  '<rect x="33" y="14" width="5" height="36" fill="#FFD100" stroke="#313D45"/>' +
+  '<g font-family="Figtree" font-size="9.5" font-weight="700" letter-spacing="1.4" fill="#A9D8B8" stroke="none"><text x="1" y="10">$0</text><text x="33" y="66">FLOOR $500</text><text x="299" y="10" text-anchor="end">LEFT OVER $4,355</text></g></svg></div>' +
+  '<div class="lab"><span>YOUR FLOOR</span></div><div class="row" style="align-items:center"><div class="words"><div class="t" style="font-size:26px;font-weight:800">$500.00</div><div class="d">The least cash you want left after bills.</div></div><span class="btn sm">CHANGE</span></div>' +
+  '<div class="lab" style="border-top:1px solid var(--faint)"><span>BILLS THAT WOULD PUT YOU UNDER</span><b>0</b></div><div class="row"><div class="words"><div class="d" style="font-size:15.5px;margin:0">None right now.</div></div></div>' }
+};
+const s = new URLSearchParams(location.search).get('s') || 'runway';
+document.getElementById('tabs').innerHTML = [['runway','RUNWAY'],['bills','BILLS',1],['income','INCOME'],['priority','PRIORITY'],['floor','FLOOR']]
+  .map(([k,w,n]) => '<div class="tab'+(k===s?' on':'')+'"><span class="w">'+w+'</span>'+(n?'<span class="n">'+n+'</span>':'')+'</div>').join('');
+document.getElementById('body').innerHTML = S[s].html;
+document.getElementById('foot').innerHTML = S[s].foot.map(x=>'<span>'+x+'</span>').join('');
+</script></body></html>
