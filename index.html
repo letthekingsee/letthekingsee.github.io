@@ -1211,6 +1211,7 @@ document.addEventListener('keydown', function(e){
   if(e.key !== 'Escape') return;
   if(document.getElementById('modalOverlay').classList.contains('open')) closeModal();
   document.getElementById('menuDropdown').classList.remove('open');
+  document.getElementById('menuBtn').setAttribute('aria-expanded', 'false');
 });
 
 function openAccountForm(existing){
@@ -1364,6 +1365,7 @@ function openBillForm(existing){
       autopay: document.getElementById('f-bill-autopay').checked,
       apr: document.getElementById('f-bill-apr') ? document.getElementById('f-bill-apr').value : (existing ? existing.apr : null),
       wantsDebt: document.getElementById('f-bill-asdebt').checked,
+      id: existing ? existing.id : undefined,
       linkedDebtId: existing ? existing.linkedDebtId : null
     };
     if(overrides){ for(var k in overrides) s[k] = overrides[k]; }
@@ -1558,7 +1560,8 @@ function openIncomeForm(existing){
       expectedDate: document.getElementById('f-inc-date').value,
       confidence: document.getElementById('f-inc-conf').value,
       recurrence: document.getElementById('f-inc-recurring').value,
-      received: document.getElementById('f-inc-received').checked
+      received: document.getElementById('f-inc-received').checked,
+      id: existing ? existing.id : undefined
     };
     if(overrides){ for(var k in overrides) s[k] = overrides[k]; }
     return s;
