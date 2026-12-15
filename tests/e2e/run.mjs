@@ -84,12 +84,33 @@ try {
   await ctx.route('https://api.github.com/**', gh.handle);
   const page = await ctx.newPage();
   const errors = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  // The stand-in GitHub says "not found" for the crew's files until the first device makes them, as the real one
+  // does, and the browser logs that by itself: it is the one line not counted. A missing file of the app's own is.
+  const expected404 = (m) => /^Failed to load resource: .* 404/.test(m.text()) && /^https:\/\/api\.github\.com\/repos\/screenersbear\/rounds-data\/contents\/runway\/(keys|inbox)\.json/.test(m.location().url);
+  page.on('console', (m) => { if (m.type() === 'error' && !expected404(m)) errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(URL_.replace('index.html', ''))) errors.push(`${r.status()} ${r.url()}`); });
   await page.addInitScript((data) => { if (!localStorage.getItem('runway_v1')) localStorage.setItem('runway_v1', JSON.stringify(data)); }, SAMPLE);
   await page.goto(URL_);
   await page.waitForTimeout(800);
+  // The sample has never shown this week's bills, so the weekly list comes up first: a sheet inside the screen.
+  const inScreen = (sel) => page.$eval(sel, (el) => { const a = el.getBoundingClientRect(), b = document.querySelector('#monitor').getBoundingClientRect();
+    return a.width > 0 && a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom; });
+  await page.waitForSelector('#f-weeklypopup-close');
+  check(await inScreen('#modalCard'), "this week's bills come up as a sheet inside the computer's screen");
+  await page.screenshot({ path: path.join(SHOTS, '0-weekly-bills.png') });
+  await page.click('#f-weeklypopup-close');
   await page.screenshot({ path: path.join(SHOTS, '1-runway.png') });
+
+  // The whole phone is the one computer: tabs inside the screen under its top, the options button on the chin.
+  check(await inScreen('#tabbar') && await inScreen('.top') && await inScreen('main') && await inScreen('.foot'), 'the top, the five tabs, the page and the foot line are all inside the screen');
+  check(await page.$eval('#tabbar', (t) => t.getBoundingClientRect().top < document.querySelector('main').getBoundingClientRect().top), 'the tabs sit above the page, not in a bar at the bottom');
+  check(await page.$('#bottomBar') === null, 'the bottom bar is gone');
+  check(await page.$eval('#menuBtn', (b) => b.getBoundingClientRect().top >= document.querySelector('#monitor').getBoundingClientRect().bottom && !b.closest('.top')), 'the options button is on the chin, under the screen');
+  check(await page.evaluate(() => getComputedStyle(document.body).backgroundColor === 'rgb(228, 216, 188)' && getComputedStyle(document.documentElement).backgroundColor === 'rgb(228, 216, 188)'
+    && document.querySelector('meta[name="theme-color"]').content === '#E4D8BC'), "the page, its root and the theme colour are the case's beige");
+  check(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight && document.documentElement.scrollWidth <= window.innerWidth), 'the window itself never scrolls: only the list inside the screen does');
+  check(await page.$eval('#tabbar .tab.active', (t) => getComputedStyle(t).backgroundColor === 'rgb(45, 74, 62)'), 'the lit tab is the green screen');
 
   await page.click('#tabbar .tab[data-screen="income"]');
   await page.waitForSelector('#crewStatus.off');
@@ -111,9 +132,10 @@ try {
   await page.waitForSelector('#income-pending .item.is-new', { timeout: 15000 });
   check(Date.now() - t0 < 7000, `a new invoice shows within seconds (${Date.now() - t0} ms)`);
   const row = await page.textContent('#income-pending .item.is-new');
-  check(/Sample Client, Example Studio/.test(row) && /\$1,234\.56/.test(row) && /FROM ROSE/.test(row) && /CONFIRMED/.test(row), 'it is upcoming, confirmed income, marked from Rose');
+  check(/Sample Client, Example Studio/.test(row) && /\$1,234\.56/.test(row) && /From Rose\./.test(row) && !/not confirmed|not counted on/.test(row) && /NEW/.test(row), 'it is upcoming, confirmed income, marked NEW and from Rose');
   check(await page.isVisible('#crewNote.show'), 'a note says it arrived');
-  check(await page.$eval('#tabbar .tab[data-screen="income"]', (t) => t.classList.contains('has-new')), 'the Income tab has a dot while it is new');
+  check(await page.$eval('#tabbar .tab[data-screen="income"]', (t) => t.classList.contains('has-new')), 'the Income tab is marked while it is new');
+  check(await page.$eval('#tab-n-income', (n) => !n.hidden && n.textContent === '1' && getComputedStyle(n).backgroundColor === 'rgb(255, 209, 0)'), 'with a mango count');
   await page.screenshot({ path: path.join(SHOTS, '4-income-new.png') });
 
   gh.add({ id: 'e2', at: '2026-12-14T21:01:00Z', for: lockForAll(keys, { kind: 'payment', name: 'Sample Client, Example Studio', amount: 1234.56, date: '2026-12-15', ref: '9001', from: 'Rose' }) });
@@ -133,17 +155,39 @@ try {
   await page.click('#tabbar .tab[data-screen="bills"]');
   check(await page.evaluate(() => JSON.parse(localStorage.getItem('runway_v1')).agentNew.length === 0), 'leaving Income clears the new marks');
   await page.screenshot({ path: path.join(SHOTS, '5-bills.png') });
+  // A quiet row: no buttons on it until it is tapped; then its actions in a grid of two; a second tap closes it.
+  check(await page.$$eval('#bills-pending .item button:not(.row)', (b) => b.length) === 0, 'a bill row carries no buttons until it is tapped');
+  await page.click('#bills-pending .item .row');
+  const acts = await page.$$eval('#bills-pending .item .acts .grid2 .btn', (b) => b.map((x) => x.textContent.trim().toUpperCase()));
+  check(acts.join(', ') === 'PAID IN FULL, PAID MINIMUM, CHANGE, DELETE', `tapping it opens PAID IN FULL, PAID MINIMUM, CHANGE, DELETE (${acts.join(', ')})`);
+  check(await page.$eval('#bills-pending .item .acts .grid2', (g) => { const r = [...g.children].map((c) => c.getBoundingClientRect()); return Math.abs(r[0].width - r[1].width) < 1 && r[0].top === r[1].top && r[2].top > r[0].top; }), 'in an even grid of two');
+  await page.screenshot({ path: path.join(SHOTS, '5b-bill-open.png') });
+  await page.click('#bills-pending .item [data-act="pay-full"]');
+  await page.waitForSelector('#f-paybill-cancel');
+  check(await inScreen('#modalCard'), 'marking it paid asks in a sheet inside the screen');
+  await page.screenshot({ path: path.join(SHOTS, '5c-bill-paid-sheet.png') });
+  await page.click('#f-paybill-cancel');
+  await page.click('#bills-pending .item .row');
+  check(await page.$('#bills-pending .item .acts') === null, 'tapping the row again closes it');
+  await page.click('#addBillBtn');
+  await page.waitForSelector('#f-bill-name');
+  await page.screenshot({ path: path.join(SHOTS, '5d-bill-form.png') });
+  await page.click('#f-bill-cancel');
   await page.click('#tabbar .tab[data-screen="priority"]');
   await page.screenshot({ path: path.join(SHOTS, '6-priority.png') });
   await page.click('#tabbar .tab[data-screen="floor"]');
   await page.screenshot({ path: path.join(SHOTS, '7-floor.png') });
   await page.click('#tabbar .tab[data-screen="income"]');
+  await page.click('#income-pending .item .row');
+  await page.screenshot({ path: path.join(SHOTS, '8a-income-open.png') });
   await page.click('#income-pending .item [data-act="edit-income"]');
   await page.screenshot({ path: path.join(SHOTS, '8-income-edit.png') });
   await page.click('#f-inc-cancel');
   await page.click('#menuBtn');
+  check(await inScreen('#menuDropdown') && (await page.$$eval('#menuDropdown button', (b) => b.map((x) => x.textContent).join(', '))) === 'Export payment history, Import/Export app data, Crew logging', 'the options button opens the same menu, inside the screen');
   await page.screenshot({ path: path.join(SHOTS, '9-menu.png') });
   await page.click('#menuBtn');
+  check(!(await page.isVisible('#menuDropdown')), 'and closes it');
 
   const sent = gh.writes.map((w) => w.text).join('\n');
   check(!/1234|1,234|Sample Client|2400|Studio rent/.test(sent), 'nothing about money or clients is ever written to GitHub');
@@ -161,9 +205,13 @@ try {
   const big = await wide.newPage();
   await big.addInitScript((data) => { if (!localStorage.getItem('runway_v1')) localStorage.setItem('runway_v1', JSON.stringify(data)); }, SAMPLE);
   await big.goto(URL_);
-  await big.waitForTimeout(600);
+  await big.waitForSelector('#f-weeklypopup-close');
+  await big.click('#f-weeklypopup-close');
   const off = await big.$eval('#tabbar', (t) => { const r = t.getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - window.innerWidth / 2); });
   check(off <= 1, `at 1280 wide the tabs are centred on the window (${off.toFixed(1)}px off)`);
+  const col = await big.$eval('#monitor', (m) => m.getBoundingClientRect().width);
+  check(col <= 520, `and the screen stays one column, 520px at most (${col}px)`);
+  check(await big.$eval('#app', (a) => { const r = a.getBoundingClientRect(); return r.left === 0 && r.top === 0 && r.width === window.innerWidth && r.height === window.innerHeight; }), 'while the case fills the window');
   await big.screenshot({ path: path.join(SHOTS, '10-computer.png') });
   await wide.close();
 

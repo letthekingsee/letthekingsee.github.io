@@ -42,8 +42,11 @@ test('crew logging: off, a pasted key, entries landing, used once, nothing about
   const row = d.querySelector('#income-pending .item.is-new').textContent;
   assert.match(row, /Sample Client, Example Studio/);
   assert.match(row, /\$1,234\.56/);
-  assert.match(row, /FROM ROSE/);
-  assert.match(row, /CONFIRMED/);
+  assert.match(row, /From Rose\./);
+  assert.doesNotMatch(row, /not confirmed|not counted on/, 'confirmed income carries no doubt on its line');
+  assert.equal(data(w).income.find((i) => i.agentRef === '9001').confidence, 'confirmed');
+  assert.match(d.querySelector('#income-pending .item.is-new .chip.new').textContent, /NEW/);
+  assert.equal(d.querySelector('#tab-n-income').textContent, '1', 'the Income tab carries a count while it is new');
   assert.ok(d.querySelector('#crewNote').classList.contains('show'), 'a note says it arrived');
   assert.ok(d.querySelector('#tabbar .tab[data-screen="income"]').classList.contains('has-new'));
 
@@ -59,7 +62,7 @@ test('crew logging: off, a pasted key, entries landing, used once, nothing about
 
   // The payment asks which account it went into, as when he ticks one by hand.
   await until(() => d.querySelector('#income-came-in [data-act="crew-to-account"]'));
-  assert.match(d.querySelector('#income-came-in').textContent, /CAME IN, PICK THE ACCOUNT \(1\)/);
+  assert.match(d.querySelector('#income-came-in').textContent, /CAME IN, PICK THE ACCOUNT\s*1/);
   assert.match(d.querySelector('#income-came-in').textContent, /Which account did it go into\?/);
   assert.equal(d.querySelector('#income-pending [data-act="crew-to-account"]'), null, 'not listed as pending');
   click(d, '#income-came-in [data-act="crew-to-account"]');

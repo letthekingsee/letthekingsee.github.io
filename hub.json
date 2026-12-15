@@ -1,11 +1,11 @@
 {
   "hub": 1,
   "id": "runway",
-  "name": "Runway",
+  "name": "Let The King See",
   "code": "RW",
   "color": "#6E6C64",
   "kind": "web",
-  "blurb": "A small web app.",
+  "blurb": "His money on one computer screen: cash on hand, bills, income, debts and his floor. The numbers stay on his own devices.",
   "app": null,
   "web": "https://letthekingsee.github.io/",
   "install": null,
