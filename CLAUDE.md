@@ -9,12 +9,36 @@ His money numbers live only in the browser's storage on each device (`localStora
 ## Files
 
 - `index.html`: the screens and the app's main logic.
-- `styles/look.css`, `styles/look-parts.css`: the JOB SYSTEM look (Figtree from `fonts/`, ink, paper, the green
-  screen for cash on hand, tangerine buttons). Keep each file under 300 lines.
+- `styles/look.css` (the computer), `styles/look-parts.css` (what's on its screen), `styles/look-sheets.css` (sheets,
+  forms, the crew's parts): the computer look, below. Keep each file under 300 lines.
+- `ui/look-words.js`: the look's own words and sums (the day on the top, a row's dim date line, the floor's bar);
+  pure, unit tested.
 - `lib/agent-entries.js`: how a crew entry changes the money data (pure, unit tested).
 - `lib/agent-crypto.js`: the device key pair and opening a locked entry (WebCrypto).
 - `lib/agent-sync.js`: finding the GitHub key, sending the device's public key once, checking the inbox.
 - `lib/agent-view.js`: the crew line on Income, the note, the tab dot and the Crew logging sheet.
+
+## The computer look (Starky's approved mock, 2026-12-15)
+
+The whole app is drawn as JOB SYSTEM's one beige computer (`docs/HANDOFF-computer-look.md`, the mock and its five
+pictures in `docs/mockups/computer-2026-12-15/`: read them before changing anything you can see).
+
+- Everything is inside the screen (`#monitor`): the name and the day along the top, the five tabs under it, the page
+  (the only part that scrolls), one quiet foot line per tab, the options menu, and every sheet and pop-up
+  (`#modalOverlay`). The app asks and tells with its own sheets (`ask`, `tell` in `index.html`), never the browser's
+  `confirm` or `alert`. On the chin: the name and the options button (`#menuBtn`). There is no bottom bar.
+- Colours: the green screen for a screen's one big number and a done tick; tangerine for the main button of a set and
+  LATE; mango for counts, NEW, debt number 1 and the floor's marker; ink `#313D45`, never true black.
+- One button family (`.btn`: square, ink edge, capitals, 44px; `.btn.secondary` for the rest of a set). No pills,
+  underlined buttons or glyph arrows: icons are thin line drawings (`.ic`).
+- Quiet rows (`rowHtml`): a ring, the name, one dim line, the amount, at most one mark. A tap opens the row's actions
+  under it in a grid of two (`.acts`; never name a class `open` there: the menu and the sheet use it); a second tap or
+  another row closes it. Paid and Came in are folds, shut to start.
+- The phone's edge: `html`, `body`, `theme-color` and the manifest are the case's beige, the window never scrolls, and
+  the case runs under the notch and the home bar. On a computer the case fills the window and the screen stays one
+  centred column, 520px at most; a wider layout isn't designed, so don't invent one.
+- `tests/e2e/look.mjs` takes pictures of every screen with mock-shaped sample numbers (`tests/e2e/mock-sample.mjs`)
+  for comparing with the mock by eye.
 
 ## Crew logging
 

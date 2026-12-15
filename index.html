@@ -9,35 +9,40 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Let The King See">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#FAFAF7">
+<meta name="theme-color" content="#E4D8BC">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 
 <link rel="stylesheet" href="styles/look.css">
 <link rel="stylesheet" href="styles/look-parts.css">
+<link rel="stylesheet" href="styles/look-sheets.css">
 </head>
 <body>
-<div id="app">
+<!-- The whole app is one computer (docs/HANDOFF-computer-look.md): the beige case, the dark rim, and a screen that
+     holds everything: the name and the day, the five tabs, the lists, a foot line, every sheet. The chin under it
+     carries the name and the options button. -->
+<div id="app" class="case">
+ <div class="column">
+  <div class="glass"><div class="monitor" id="monitor">
 
-  <header>
-    <div class="header-row">
-      <button id="menuBtn" class="menu-btn" type="button" aria-label="Menu">
-        <span></span><span></span><span></span>
-      </button>
-      <h1>LET THE KING SEE</h1>
-      <div id="menuDropdown" class="menu-dropdown">
-        <button id="btnExportMonthly" type="button">Export payment history</button>
-        <button id="btnAppData" type="button">Import/Export app data</button>
-        <button id="btnCrew" type="button">Crew logging</button>
-      </div>
-    </div>
+  <header class="top">
+    <h1>LET THE KING SEE</h1>
+    <span class="day" id="topDay"></span>
   </header>
+
+  <nav id="tabbar" aria-label="Screens">
+    <button class="tab active" data-screen="runway" type="button"><span class="w">RUNWAY</span></button>
+    <button class="tab" data-screen="bills" type="button"><span class="w">BILLS</span><span class="n" id="tab-n-bills" hidden></span></button>
+    <button class="tab" data-screen="income" type="button"><span class="w">INCOME</span><span class="n" id="tab-n-income" hidden></span></button>
+    <button class="tab" data-screen="priority" type="button"><span class="w">PRIORITY</span></button>
+    <button class="tab" data-screen="floor" type="button"><span class="w">FLOOR</span></button>
+  </nav>
   <div id="crewNote" class="crew-note" role="status" aria-live="polite"></div>
 
   <main>
 
-    <!-- ================= SCREEN A: RUNWAY ================= -->
+    <!-- ================= RUNWAY ================= -->
     <section id="screen-runway" class="screen active">
 
       <div id="moveIn" class="move-in" hidden>
@@ -46,152 +51,114 @@
         <button class="btn" type="button" id="btnMoveIn">Pick the move file</button>
       </div>
 
-      <div class="cash-screen">
-      <div class="label line emphasis info-toggle" data-target="info-spendable">CASH ON HAND <span class="info-dot">&#9432;</span></div>
-      <div class="info-box" id="info-spendable">Every account you haven't excluded, added together, credit cards never count. This is cash you can use today.</div>
-      <div class="value" id="rw-spendable">$0.00</div>
+      <div class="pane g info-toggle" data-target="info-spendable">
+        <div class="k">CASH ON HAND</div>
+        <div class="big" id="rw-spendable">$0.00</div>
+        <div class="say" id="rw-verdict"></div>
+        <div class="info-box" id="info-spendable">Cash on hand is every account you haven't excluded, added together. Credit cards never count. The line under it is a plain read on what's left once confirmed income is in and the bills due are paid: whether it covers everything, and whether it stays above your floor.</div>
       </div>
 
-      <div class="line" style="margin-top:var(--row);">
-        next <select id="rw-windowDaysSelect" class="window-days-select"></select>
+      <div class="lab"><span>BANKS</span><b id="count-rw-banks"></b></div>
+      <div id="rw-accounts-list" class="rows"></div>
+      <button class="add" id="rw-addAccountBtn" type="button"><svg class="ic" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 5v12M5 11h12"/></svg><span>Add an account</span></button>
+
+      <div class="line info-toggle" data-target="info-bills">
+        <span>Bills due in the next <select id="rw-windowDaysSelect" class="days-select" aria-label="How many days ahead to look"></select></span>
+        <b id="rw-billsSum">$0.00</b>
       </div>
+      <div class="info-box" id="info-bills">Unpaid bills due in that many days, at whichever amount, full or minimum, you've set for each one. A bill that repeats counts again on its next date if it lands inside, even before you start next month.</div>
 
-      <div class="section-title collapse-toggle" data-target="rw-banks" style="margin-top:14px;">BANKS <span class="muted" id="count-rw-banks"></span><span class="collapse-arrow" id="arrow-rw-banks">&#9662;</span></div>
-      <div id="rw-banks" class="list">
-        <div id="rw-accounts-list" class="list"></div>
-        <button class="add-btn" id="rw-addAccountBtn" type="button">+ Add account</button>
-        <div id="rw-accountForm"></div>
+      <div class="lab"><span>LEFT OVER</span></div>
+      <div class="two">
+        <button type="button" class="info-toggle" data-target="info-confirmed"><span class="k">WITH EXPECTED INCOME</span><span class="v" id="rw-confirmed">$0.00</span></button>
+        <button type="button" class="info-toggle" data-target="info-likely"><span class="k">WITH LIKELY INCOME</span><span class="v" id="rw-likely">$0.00</span></button>
       </div>
-
-      <div class="section-title collapse-toggle" data-target="rw-billsdue" style="margin-top:18px;">BILLS DUE <span class="info-dot info-toggle" data-target="info-bills">&#9432;</span><span class="collapse-arrow" id="arrow-rw-billsdue">&#9662;</span></div>
-      <div id="rw-billsdue" class="list">
-        <div class="info-box" id="info-bills">Unpaid bills due within the window set above, using whichever amount, full or minimum, you've set for each one. Recurring bills count again on their next date if it lands in the window, even before you roll over to the new month.</div>
-        <div class="line">
-          due in next <span id="rw-windowDaysEcho">30</span> days: <strong id="rw-billsSum">$0.00</strong>
-        </div>
-        <div class="line" style="padding-top:2px;">
-          bills paid <strong id="rw-billsPaidFrac">$0.00 / $0.00</strong>
-        </div>
-      </div>
-
-      <div class="section-title collapse-toggle" data-target="rw-leftover" style="margin-top:14px;">LEFTOVER <span class="collapse-arrow" id="arrow-rw-leftover">&#9662;</span></div>
-      <div id="rw-leftover" class="list">
-        <div class="two-col">
-          <div>
-            <div class="label info-toggle" data-target="info-confirmed">WITH EXPECTED<br>INCOME <span class="info-dot">&#9432;</span></div>
-            <div class="value small" id="rw-confirmed">$0.00</div>
-          </div>
-          <div>
-            <div class="label info-toggle" data-target="info-likely">WITH LIKELY<br>INCOME <span class="info-dot">&#9432;</span></div>
-            <div class="value small" id="rw-likely">$0.00</div>
-          </div>
-        </div>
-        <div class="info-box" id="info-confirmed">Spendable cash, plus income you're certain about and due within your window, minus bills due in that window. The number you can trust.</div>
-        <div class="info-box" id="info-likely">Confirmed leftover, plus income you consider likely but not yet guaranteed.</div>
-      </div>
-
-      <div class="warning" id="rw-floorWarning" style="display:none;"></div>
-
-      <div class="verdict" id="rw-verdict"></div>
-      <div class="info-box" id="info-verdict">A plain read on your confirmed leftover, whether it covers everything due, and whether it stays above your float floor.</div>
+      <div class="info-box" id="info-confirmed">Cash on hand, plus income you're certain about that's due in those days, minus the bills due in them. The number you can trust.</div>
+      <div class="info-box" id="info-likely">The same, plus income you think is likely but isn't confirmed yet.</div>
 
     </section>
 
-    <!-- ================= SCREEN B: FLOAT FLOOR ================= -->
-    <section id="screen-floor" class="screen">
-      <div class="section-title">FLOAT FLOOR</div>
-      <p class="hint">The minimum cash you refuse to drop below. This app warns you when confirmed leftover falls under this line.</p>
-
-      <div class="form-row" style="margin-top:10px;">
-        <label>FLOOR AMOUNT</label>
-        <input type="number" id="floor-input" step="0.01" placeholder="0.00">
-      </div>
-
-      <div class="line" style="margin-top:6px;">Confirmed leftover right now: <strong id="floor-preview">$0.00</strong></div>
-      <div class="warning" id="floor-warning" style="display:none; margin-top:10px;"></div>
-
-      <div class="section-title" style="margin-top:20px;">BILLS FLAGGED</div>
-      <div class="hint">Full-payment bills that would push you under your floor.</div>
-      <div id="floor-flags" class="list"></div>
-
-    </section>
-
-    <!-- ================= SCREEN C: BILLS ================= -->
+    <!-- ================= BILLS ================= -->
     <section id="screen-bills" class="screen">
-
-      <button id="btnReset" class="reset-bar show" type="button">start next month</button>
-
-      <div class="section-title collapse-toggle" data-target="bills-pending">PENDING <span class="muted" id="count-bills-pending"></span><span class="collapse-arrow" id="arrow-bills-pending">&#9662;</span></div>
-      <div id="bills-pending" class="list"></div>
-      <div id="billForm"></div>
-
-      <div class="section-title collapse-toggle" data-target="bills-paid" style="margin-top:22px;">PAID <span class="muted" id="count-bills-paid"></span><span class="collapse-arrow" id="arrow-bills-paid">&#9656;</span></div>
-      <div id="bills-paid" class="list collapsed"></div>
-
+      <button class="add first" id="addBillBtn" type="button"><svg class="ic" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 5v12M5 11h12"/></svg><span>Add a bill</span></button>
+      <div class="lab near"><span>TO PAY</span><b id="count-bills-pending"></b></div>
+      <div id="bills-pending" class="rows"></div>
+      <button class="fold collapse-toggle" data-target="bills-paid" type="button" aria-expanded="false"><span>PAID<b id="count-bills-paid"></b></span><svg class="ic" viewBox="0 0 22 22" aria-hidden="true"><path d="M6 9l5 5 5-5"/></svg></button>
+      <div id="bills-paid" class="rows collapsed"></div>
+      <div class="pad under"><button class="btn secondary wide" id="btnReset" type="button">Start next month</button></div>
     </section>
 
-    <!-- ================= SCREEN E: INCOME ================= -->
+    <!-- ================= INCOME ================= -->
     <section id="screen-income" class="screen">
-
       <div id="crewStatus" class="crew-status" aria-live="polite"></div>
-
+      <button class="add first" id="addIncomeBtn" type="button"><svg class="ic" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 5v12M5 11h12"/></svg><span>Add income</span></button>
       <div id="income-came-in"></div>
-
-      <div class="section-title collapse-toggle" data-target="income-pending">PENDING <span class="muted" id="count-income-pending"></span><span class="collapse-arrow" id="arrow-income-pending">&#9662;</span></div>
-      <div id="income-pending" class="list"></div>
-      <button class="add-btn" id="addIncomeBtn" type="button">+ Add income</button>
-      <div id="incomeForm"></div>
-
-      <div class="section-title collapse-toggle" data-target="income-received" style="margin-top:22px;">RECEIVED <span class="muted" id="count-income-received"></span><span class="collapse-arrow" id="arrow-income-received">&#9656;</span></div>
-      <div id="income-received" class="list collapsed"></div>
-
-      <div class="line" style="margin-top:16px;">
-        total expected income <strong id="income-total">$0.00</strong>
-      </div>
-
+      <div class="lab near"><span>COMING</span><b id="count-income-pending"></b></div>
+      <div id="income-pending" class="rows"></div>
+      <button class="fold collapse-toggle" data-target="income-received" type="button" aria-expanded="false"><span>CAME IN<b id="count-income-received"></b></span><svg class="ic" viewBox="0 0 22 22" aria-hidden="true"><path d="M6 9l5 5 5-5"/></svg></button>
+      <div id="income-received" class="rows collapsed"></div>
+      <div class="line"><span>Expected in the next <span id="income-days">30</span> days</span><b id="income-total">$0.00</b></div>
+      <div class="line last"><span>Of that, confirmed</span><b id="income-confirmed">$0.00</b></div>
     </section>
 
-    <!-- ================= SCREEN D: PAYOFF PRIORITY ================= -->
+    <!-- ================= PRIORITY ================= -->
     <section id="screen-priority" class="screen">
+      <div class="pane g info-toggle" data-target="info-priority">
+        <div class="k">TOTAL DEBT</div>
+        <div class="mid" id="priority-total-debt">$0.00</div>
+        <div class="say">Every minimum gets paid first. Whatever is left goes to <b>number 1</b>.</div>
+        <div class="info-box" id="info-priority">Paying every minimum avoids late fees, and that beats saving on interest. A debt with a deadline (a 0% or deferred-interest promo) comes first, soonest deadline first: a deferred-interest deadline can land all its interest at once, so the date beats the rate. The rest follow, highest rate first. New debts come from Bills: open a bill, press CHANGE and tick "Also track as debt".</div>
+      </div>
+      <button class="warning" id="priority-stale-notice" type="button" hidden>This order may be out of date: a deadline has moved since you last asked for one. Tap here to put it right.</button>
+      <div class="warning" id="priority-triage-note" hidden></div>
+      <div id="debts-list"></div>
+      <div class="pad under"><button class="btn secondary wide" id="suggestOrderBtn" type="button">Suggest an order</button></div>
+    </section>
 
-      <div class="section-title">PAYOFF PRIORITY</div>
-      <div class="label line">TOTAL DEBT</div>
-      <div class="value small" id="priority-total-debt">$0.00</div>
-      <p class="hint">Surplus goes to rank #1, after every bill's minimum is covered. Minimums first, always. New debts come from Bills, open any bill and check "Also track as debt."</p>
-
-      <button class="btn secondary" id="suggestOrderBtn" type="button">Suggest order</button>
-      <p class="hint">Deadline Bombs (a deferred-interest or 0% promo) always come first, soonest deadline first, a deferred-interest deadline can trigger a retroactive lump, so date beats rate. Rate Debts (no promo) come after, highest APR first.</p>
-      <div class="warning" id="priority-stale-notice" style="display:none; cursor:pointer;">Priority order may be out of date, a deadline has shifted since you last suggested an order. Tap here to refresh it.</div>
-      <div class="warning" id="priority-triage-note" style="display:none;"></div>
-
-      <div id="debts-list" class="list" style="margin-top:6px;"></div>
-      <div id="debtForm"></div>
-
-      <div class="reminder">Minimums on every bill come first, avoiding late fees beats optimizing interest. Whatever's left over after that goes to rank #1: the top Deadline Bomb, or the top Rate Debt if there are none.</div>
-
+    <!-- ================= FLOOR ================= -->
+    <section id="screen-floor" class="screen">
+      <div class="pane g">
+        <div class="k" id="floor-k">ABOVE YOUR FLOOR</div>
+        <div class="big" id="floor-gap">$0.00</div>
+        <div id="floor-bar"></div>
+      </div>
+      <div class="lab"><span>YOUR FLOOR</span></div>
+      <div class="rowline flat">
+        <div class="words"><div class="t huge" id="floor-amount">$0.00</div><div class="d">The least cash you want left after bills.</div></div>
+        <button class="btn secondary sm" id="floor-change" type="button">Change</button>
+      </div>
+      <div class="lab ruled"><span>BILLS THAT WOULD PUT YOU UNDER</span><b id="count-floor-flags">0</b></div>
+      <div id="floor-flags" class="rows"></div>
     </section>
 
   </main>
 
-  <div id="bottomBar">
-    <button id="addBillBannerBtn" class="reset-bar" type="button">+ Add bill</button>
-    <nav id="tabbar">
-      <button class="tab active" data-screen="runway" type="button">RUNWAY</button>
-      <button class="tab" data-screen="bills" type="button">BILLS</button>
-      <button class="tab" data-screen="income" type="button">INCOME</button>
-      <button class="tab" data-screen="priority" type="button">PRIORITY</button>
-      <button class="tab" data-screen="floor" type="button">FLOOR</button>
-    </nav>
+  <footer class="foot"><span id="footLeft"></span><span id="footRight"></span></footer>
+
+  <div id="menuDropdown" class="menu-dropdown">
+    <button id="btnExportMonthly" type="button">Export payment history</button>
+    <button id="btnAppData" type="button">Import/Export app data</button>
+    <button id="btnCrew" type="button">Crew logging</button>
   </div>
 
-</div>
+  <div id="modalOverlay" class="modal-overlay">
+    <div class="modal-card" id="modalCard"></div>
+  </div>
 
-<div id="modalOverlay" class="modal-overlay">
-  <div class="modal-card" id="modalCard"></div>
+  </div></div>
+
+  <div class="chin">
+    <span class="brand">LET THE KING SEE</span>
+    <button id="menuBtn" class="opt" type="button" aria-label="Options" aria-haspopup="true">
+      <svg class="ic" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 7h12M5 11h12M5 15h12"/></svg>
+    </button>
+  </div>
+ </div>
 </div>
 
 <input type="file" id="importFile" accept="application/json,.json" style="display:none">
 
+<script src="ui/look-words.js"></script>
 <script src="lib/agent-entries.js"></script>
 <script src="lib/agent-crypto.js"></script>
 <script src="lib/agent-sync.js"></script>
@@ -515,7 +482,7 @@ function applyDebtPayment(d, amount, targetId){
 
 function debtPaymentModalHtml(d){
   return '<div class="form">' +
-    '<div class="section-title" style="margin-top:0;">RECORD A PAYMENT</div>' +
+    '<div class="section-title">RECORD A PAYMENT</div>' +
     '<p class="hint">Take a payment off &ldquo;' + escapeHtml(d.name) + '&rdquo; (' + fmt(d.balance) + ' owed). The card balance and the promo you pick both go down. This doesn&rsquo;t change your bank balances or mark any bill paid.</p>' +
     '<div class="form-row"><label>PAYMENT AMOUNT</label><input type="number" step="0.01" id="f-debtpay-amount" placeholder="0.00"></div>' +
     applyToOptionsHtml(d, 'f-debtpay-apply') +
@@ -710,12 +677,12 @@ function verdictInfo(){
   var cl = confirmedLeftover();
   var floor = num(DATA.floatFloor);
   if(cl < 0){
-    return { bad:true, text: 'Short by ' + fmt(Math.abs(cl)) + ', confirmed money doesn’t cover what’s due.' };
+    return { bad:true, html: 'Short by <b>' + fmt(Math.abs(cl)) + '</b>: confirmed money doesn’t cover what’s due.' };
   }
   if(floor > 0 && cl < floor){
-    return { bad:true, text: 'You’ll have ' + fmt(cl) + ' left, below your ' + fmt(floor) + ' floor.' };
+    return { bad:true, html: 'You’ll have <b>' + fmt(cl) + '</b> left, below your ' + fmt(floor) + ' floor.' };
   }
-  return { bad:false, text: 'You can cover everything and keep ' + fmt(cl) + '.' };
+  return { bad:false, html: 'You can cover everything and keep <b>' + fmt(cl) + '</b>.' };
 }
 
 function billFloorFlag(bill){
@@ -729,25 +696,116 @@ function billFloorFlag(bill){
   return 'Paying this in full dips you below your floor, consider minimum, or wait for income.';
 }
 
-function fitHeaderTitle(){
-  var el = document.querySelector('header h1');
-  if(!el) return;
-  var size = 20;
-  el.style.fontSize = size + 'px';
-  while(el.scrollWidth > el.clientWidth && size > 13){
-    size -= 1;
-    el.style.fontSize = size + 'px';
-  }
-}
+/* ============ THE LOOK'S SMALL PARTS ============ */
+var IC_DOWN = '<svg class="ic" viewBox="0 0 22 22" aria-hidden="true"><path d="M6 9l5 5 5-5"/></svg>';
+var IC_UP = '<svg class="ic" viewBox="0 0 22 22" aria-hidden="true"><path d="M6 13l5-5 5 5"/></svg>';
 
-function fitSpendableCash(){
-  var el = document.getElementById('rw-spendable');
-  var size = 58;
+/* A big number shrinks until it fits its card. */
+function fitBig(id, max, min){
+  var el = document.getElementById(id);
+  var size = max;
   el.style.fontSize = size + 'px';
-  while(el.scrollWidth > el.clientWidth && size > 32){
+  while(el.scrollWidth > el.clientWidth && size > min){
     size -= 2;
     el.style.fontSize = size + 'px';
   }
+}
+function fitNumbers(){
+  fitBig('rw-spendable', 56, 30);
+  fitBig('priority-total-debt', 38, 24);
+  fitBig('floor-gap', 52, 30);
+  fitBig('rw-confirmed', 22, 13);
+  fitBig('rw-likely', 22, 13);
+}
+
+/* The one row showing its actions, as 'bill:<id>'. Tapping it again, or another row, closes it. */
+var OPEN_ROW = null;
+
+/* A quiet row: a ring or a number, the name, one dim line, the amount and at most one mark. With `open` (a function
+   giving what's under it) the row is a button that shows its actions on a tap. */
+function rowHtml(o){
+  var key = o.kind + ':' + o.id;
+  var isOpen = !!o.open && OPEN_ROW === key;
+  var lead = o.num ? '<span class="num' + (o.num === 1 ? ' one' : '') + '">' + o.num + '</span>'
+    : (o.tick ? '<span class="tick' + (o.tick === 'done' ? ' done' : '') + '"></span>' : '');
+  var head = lead + '<span class="words"><span class="t">' + o.name + '</span><span class="d">' + o.dim + '</span>' +
+      (o.amtUnder ? '<span class="amt under">' + o.amt + '</span>' : '') + '</span>' +
+    (o.chip ? '<span class="chip ' + o.chip[0] + '">' + o.chip[1] + '</span>' : '') +
+    (o.amtUnder ? '' : '<span class="amt">' + o.amt + '</span>');
+  return '<div class="item' + (o.cls ? ' ' + o.cls : '') + (isOpen ? ' is-open' : '') + '" data-id="' + o.id + '">' +
+    '<div class="rowline">' +
+      (o.open ? '<button class="row" type="button" data-act="open-row" data-key="' + key + '" aria-expanded="' + isOpen + '">' + head + '</button>'
+              : '<div class="row">' + head + '</div>') +
+      (o.side || '') +
+    '</div>' + (o.below || '') +
+    (isOpen ? '<div class="acts' + (o.num ? ' numbered' : (lead ? '' : ' plain')) + '">' + o.open() + '</div>' : '') +
+  '</div>';
+}
+
+/* Under an open row: dim lines, then its actions in an even grid of two. A button is [act, words, main?]. */
+function openHtml(id, lines, buttons){
+  return lines.filter(Boolean).map(function(l){ return '<div class="d">' + l + '</div>'; }).join('') +
+    '<div class="grid2">' + buttons.map(function(b){
+      return '<button class="btn' + (b[2] ? '' : ' secondary') + '" type="button" data-act="' + b[0] + '" data-id="' + id + '">' + b[1] + '</button>';
+    }).join('') + '</div>';
+}
+function noneHtml(text){ return '<div class="none">' + text + '</div>'; }
+function firstUp(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function repeatWords(r){
+  return r === 'monthly' ? 'monthly' : (r === 'quarterly' ? 'every 3 months' : (r === 'semiannual' ? 'every 6 months' : (r === 'yearly' ? 'yearly' : '')));
+}
+
+/* ============ RENDER: THE SCREEN'S TOP, TABS AND FOOT ============ */
+function activeScreen(){
+  var tab = document.querySelector('#tabbar .tab.active');
+  return tab ? tab.dataset.screen : 'runway';
+}
+function lateBills(){
+  return DATA.bills.filter(function(b){ return !b.paid && daysUntil(b.dueDate) < 0; });
+}
+function setTabCount(id, n){
+  var el = document.getElementById(id);
+  el.textContent = n > 0 ? n : '';
+  el.hidden = !(n > 0);
+}
+function onAPhone(){
+  return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+}
+/* One quiet line per tab, left and right. */
+function footLines(screenName){
+  var days = windowDays();
+  if(screenName === 'bills'){
+    var toPay = DATA.bills.filter(function(b){ return !b.paid; }).length;
+    var paid = billsPaidSum(days);
+    return [toPay + ' TO PAY', fmt(paid) + ' PAID OF ' + fmt(paid + billsDueSum(days))];
+  }
+  if(screenName === 'income'){
+    var coming = DATA.income.filter(function(i){ return !i.received; }).length;
+    return [coming + ' COMING', fmt(incomeSum(days, ['confirmed','likely','hopeful'])) + ' EXPECTED'];
+  }
+  if(screenName === 'priority'){
+    var n = trackedDebts().length;
+    return [n + (n === 1 ? ' DEBT' : ' DEBTS'), 'MINIMUMS FIRST'];
+  }
+  if(screenName === 'floor'){
+    var floor = num(DATA.floatFloor);
+    if(!floor) return ['NO FLOOR SET', ''];
+    var under = DATA.bills.filter(function(b){ return billFloorFlag(b); }).length;
+    return ['FLOOR ' + fmt(floor), confirmedLeftover() < floor ? (under ? under + ' UNDER IT' : 'YOU ARE UNDER IT') : 'NOTHING UNDER IT'];
+  }
+  return ['NEXT ' + days + ' DAYS', onAPhone() ? 'KEPT ON THIS PHONE' : 'KEPT ON THIS COMPUTER'];
+}
+function renderChrome(){
+  document.getElementById('topDay').textContent = LookWords.topDay(todayMid());
+  var late = lateBills().length, fresh = (DATA.agentNew || []).length;
+  setTabCount('tab-n-bills', late);
+  setTabCount('tab-n-income', fresh);
+  document.getElementById('tabbar').classList.toggle('tight', late > 0 && fresh > 0);
+  var billsTab = document.querySelector('#tabbar .tab[data-screen="bills"]');
+  billsTab.setAttribute('aria-label', late > 0 ? 'Bills, ' + late + ' late' : 'Bills');
+  var foot = footLines(activeScreen());
+  document.getElementById('footLeft').textContent = foot[0];
+  document.getElementById('footRight').textContent = foot[1];
 }
 
 /* ============ RENDER: RUNWAY ============ */
@@ -760,190 +818,179 @@ function windowDaysSelectHtml(){
   if(WINDOW_DAYS_PRESETS.indexOf(days) === -1){
     optionsHtml += '<option value="'+days+'" selected>'+days+' days</option>';
   }
-  optionsHtml += '<option value="custom">Custom&hellip;</option>';
+  optionsHtml += '<option value="custom">Another number&hellip;</option>';
   return optionsHtml;
+}
+
+function accountRowHtml(a, days){
+  var going = acctWithdrawalsSum(a.id, days);
+  var short = going > num(a.balance);
+  var tag = a.acctType === 'creditCard' ? 'Credit card, not counted. ' : (a.excluded ? 'Not counted. ' : '');
+  return rowHtml({
+    kind:'acct', id:a.id, cls:(a.excluded ? 'off' : ''), name:escapeHtml(a.name),
+    dim: tag + (going > 0 ? fmt(going) + ' going out' : 'Nothing going out'),
+    chip: short ? ['late', 'SHORT'] : null, amt: fmt(a.balance),
+    open: function(){
+      return openHtml(a.id, ['Going out: the bills paid from here in the next ' + days + ' days.' + (short ? ' That is more than is in it.' : '')],
+        [['edit-acct','Change'], ['del-acct','Delete']]);
+    }
+  });
 }
 
 function renderRunway(){
   document.getElementById('rw-spendable').textContent = fmt(spendableCash());
-  fitSpendableCash();
-  document.getElementById('rw-windowDaysSelect').innerHTML = windowDaysSelectHtml();
-  document.getElementById('rw-windowDaysEcho').textContent = windowDays();
+  var daysSelect = document.getElementById('rw-windowDaysSelect');
+  daysSelect.innerHTML = windowDaysSelectHtml();
+  // A select is as wide as its longest choice: keep it to the one showing, so the line reads as a sentence.
+  daysSelect.style.width = (String(windowDays()).length * 9.5 + 62) + 'px';
+  document.getElementById('count-rw-banks').textContent = DATA.accounts.length;
 
-  document.getElementById('count-rw-banks').textContent = '(' + DATA.accounts.length + ')';
-
-  var list = document.getElementById('rw-accounts-list');
   var days = windowDays();
-  var rows = DATA.accounts.map(function(a){
-    var tag = a.acctType === 'creditCard'
-      ? '<span class="acct-tag muted">credit card, not counted</span>'
-      : (a.excluded ? '<span class="acct-tag muted">not counted</span>' : '');
-    var withdrawals = acctWithdrawalsSum(a.id, days);
-    var overBalance = withdrawals > num(a.balance);
-    return '<div class="acct-row' + (a.excluded?' excluded':'') + '" data-id="'+a.id+'">' +
-      '<span class="acct-name">' + escapeHtml(a.name) + tag + '</span>' +
-      '<span class="acct-amt">' + fmt(a.balance) + '</span>' +
-      '</div>' +
-      '<div class="acct-withdrawals">expected withdrawals in the next ' + days + ' days: <strong' + (overBalance ? ' class="over"' : '') + '>' + fmt(withdrawals) + '</strong></div>' +
-      '<div class="item-actions" data-id="'+a.id+'">' +
-        '<button data-act="edit-acct" data-id="'+a.id+'" type="button">edit</button>' +
-        '<button data-act="del-acct" data-id="'+a.id+'" type="button">delete</button>' +
-      '</div>';
-  }).join('');
-  list.innerHTML = rows || '<div class="hint">No accounts yet. Add one below.</div>';
+  document.getElementById('rw-accounts-list').innerHTML =
+    DATA.accounts.map(function(a){ return accountRowHtml(a, days); }).join('') || noneHtml('No accounts yet.');
 
-  var billsSum = billsDueSum(windowDays());
-  document.getElementById('rw-billsSum').textContent = fmt(billsSum);
-
-  var paidSum = billsPaidSum(windowDays());
-  document.getElementById('rw-billsPaidFrac').textContent = fmt(paidSum) + ' / ' + fmt(paidSum + billsSum);
-
+  document.getElementById('rw-billsSum').textContent = fmt(billsDueSum(days));
   document.getElementById('rw-confirmed').textContent = fmt(confirmedLeftover());
   document.getElementById('rw-likely').textContent = fmt(likelyLeftover());
 
-  var floor = num(DATA.floatFloor);
-  var cl = confirmedLeftover();
-  var floorWarn = document.getElementById('rw-floorWarning');
-  if(floor > 0 && cl < floor){
-    floorWarn.style.display = 'block';
-    floorWarn.textContent = 'Below your float floor of ' + fmt(floor) + '.';
-  } else {
-    floorWarn.style.display = 'none';
-  }
-
   var v = verdictInfo();
   var verdictEl = document.getElementById('rw-verdict');
-  verdictEl.textContent = v.text;
-  verdictEl.className = 'verdict' + (v.bad ? ' bad' : '');
+  verdictEl.innerHTML = v.html;
+  verdictEl.className = 'say' + (v.bad ? ' bad' : '');
 }
 
 /* ============ RENDER: FLOOR ============ */
-function renderFloor(){
-  var input = document.getElementById('floor-input');
-  if(document.activeElement !== input){ input.value = DATA.floatFloor || ''; }
-
-  var cl = confirmedLeftover();
-  document.getElementById('floor-preview').textContent = fmt(cl);
-
-  var floor = num(DATA.floatFloor);
-  var warn = document.getElementById('floor-warning');
-  if(floor > 0 && cl < floor){
-    warn.style.display = 'block';
-    warn.textContent = 'Confirmed leftover is ' + fmt(cl) + ', below your ' + fmt(floor) + ' floor.';
-  } else {
-    warn.style.display = 'none';
-  }
-
-  var flagged = DATA.bills.filter(function(b){ return billFloorFlag(b); });
-  var el = document.getElementById('floor-flags');
-  if(!flagged.length){
-    el.innerHTML = '<div class="hint">None right now.</div>';
-  } else {
-    el.innerHTML = flagged.map(function(b){
-      return '<div class="item">' +
-        '<div class="item-top"><span class="item-name">' + escapeHtml(b.name) + '</span>' +
-        '<span class="item-amt">' + fmt(b.amountFull) + '</span></div>' +
-        '<div class="item-flag">' + billFloorFlag(b) + '</div>' +
-        '</div>';
-    }).join('');
-  }
+/* The bar from the mock: dots for what's above the floor, the floor as a mango marker, tiny labels. */
+function floorBarHtml(leftover, floor){
+  var g = LookWords.floorBar(leftover, floor, 298);
+  var overLabel = 'LEFT OVER ' + LookWords.wholeDollars(leftover);
+  var floorLabel = 'FLOOR ' + LookWords.wholeDollars(floor);
+  var floorEnd = g.floorX > 190, overEnd = g.overX > 110;
+  return '<svg class="floor-bar" viewBox="0 0 300 74" fill="none" stroke="#A9D8B8" stroke-width="1.5" stroke-linecap="round" role="img" aria-label="' + overLabel + ', ' + floorLabel + '">' +
+    '<defs><pattern id="floorDots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#A9D8B8" stroke="none" opacity=".7"/></pattern></defs>' +
+    '<rect x="1" y="22" width="298" height="20" rx="2"' + (g.above ? ' fill="url(#floorDots)"' : '') + '/>' +
+    (g.above ? '<rect x="1" y="22" width="' + (g.floorX - 1) + '" height="20" rx="2" fill="#2D4A3E"/>'
+             : '<path d="M' + g.overX + ' 16v32" stroke="#E4F5E9" stroke-width="2"/>') +
+    '<rect x="' + (Math.min(g.floorX, 297) - 2.5) + '" y="14" width="5" height="36" fill="#FFD100" stroke="#313D45"/>' +
+    '<g font-family="Figtree, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1.4" fill="#A9D8B8" stroke="none">' +
+      (g.above || g.overX > 60 ? '<text x="1" y="10">$0</text>' : '') +
+      '<text x="' + (floorEnd ? 299 : g.floorX - 2) + '" y="66"' + (floorEnd ? ' text-anchor="end"' : '') + '>' + floorLabel + '</text>' +
+      '<text x="' + (overEnd ? Math.max(g.overX, 150) : g.overX) + '" y="10"' + (overEnd ? ' text-anchor="end"' : '') + '>' + overLabel + '</text>' +
+    '</g></svg>';
 }
 
-/* ============ RENDER: BILLS & INCOME ============ */
+function renderFloor(){
+  var cl = confirmedLeftover();
+  var floor = num(DATA.floatFloor);
+  document.getElementById('floor-k').textContent = floor > 0 ? (cl >= floor ? 'ABOVE YOUR FLOOR' : 'BELOW YOUR FLOOR') : 'LEFT OVER';
+  document.getElementById('floor-gap').textContent = floor > 0 ? fmt(Math.abs(cl - floor)) : fmt(cl);
+  document.getElementById('floor-bar').innerHTML = floor > 0
+    ? floorBarHtml(cl, floor)
+    : '<div class="say">No floor set yet. Press CHANGE to set one.</div>';
+  document.getElementById('floor-amount').textContent = fmt(floor);
+
+  var flagged = DATA.bills.filter(function(b){ return billFloorFlag(b); });
+  document.getElementById('count-floor-flags').textContent = flagged.length;
+  document.getElementById('floor-flags').innerHTML = flagged.length
+    ? flagged.map(function(b){
+        return rowHtml({ kind:'flag', id:b.id, name:escapeHtml(b.name), dim:billFloorFlag(b), amt:fmt(b.amountFull) });
+      }).join('')
+    : noneHtml('None right now.');
+}
+
+/* ============ RENDER: BILLS ============ */
+/* Everything the row itself no longer carries, as one dim line under the open row. */
+function billDetailLine(b){
+  var parts = [b.payMode === 'custom'
+    ? 'Set to pay ' + fmt(billAmount(b)) + ' of ' + fmt(b.amountFull) + ', minimum ' + fmt(b.amountMin) + '.'
+    : 'Full ' + fmt(b.amountFull) + ', minimum ' + fmt(b.amountMin) + '.' + (b.payMode === 'min' ? ' Set to pay the minimum.' : '')];
+  var from = billPaidFromLabel(b);
+  parts.push(from === 'None' ? 'No account picked to pay it from.' : 'Paid from ' + escapeHtml(from) + '.');
+  if(b.autopay) parts.push('On autopay.');
+  if(b.carriedOver) parts.push('Left from a month before.');
+  else if(b.recurrence === 'once') parts.push('One time.');
+  else if(recurrenceStep(b.recurrence) > 1) parts.push(firstUp(repeatWords(b.recurrence)) + '.');
+  if(b.linkedDebtId) parts.push('Tracked as debt.');
+  return parts.join(' ');
+}
+
 function billRowHtml(b){
-  var d = daysUntil(b.dueDate);
-  var dueSoon = !b.paid && d <= 5;
-  var overdue = !b.paid && d < 0;
-  var badge = dueSoon ? '<span class="badge due-soon">DUE ' + (d<0 ? 'OVERDUE' : (d+'d')) + '</span>' : '';
-  var onceBadge = b.carriedOver ? '<span class="badge reverts">PREVIOUS MONTH</span>' : (b.recurrence === 'once' ? '<span class="badge onetime">ONE-TIME</span>' : (recurrenceStep(b.recurrence) > 1 ? '<span class="badge onetime">'+recurrenceBadgeText(b.recurrence)+'</span>' : ''));
-  var debtBadge = b.linkedDebtId ? '<span class="badge onetime">&#8594; TRACKED AS DEBT</span>' : '';
-  var paidFromText = billPaidFromLabel(b);
-  var paidFromBadge = '<span class="badge ' + (paidFromText === 'None' ? 'paidfrom-none' : 'paidfrom') + '">PAID FROM: ' + escapeHtml(paidFromText.toUpperCase()) + '</span>';
-  var flag = billFloorFlag(b);
-  return '<div class="item' + (overdue ? ' overdue' : '') + '" data-id="'+b.id+'">' +
-    '<div class="item-top">' +
-      '<span class="item-name">' + escapeHtml(b.name) + '</span>' +
-      '<span class="item-amt">' + fmt(billAmount(b)) + '</span>' +
-    '</div>' +
-    '<div class="item-sub">Due ' + fmtDate(b.dueDate) + ' &middot; full ' + fmt(b.amountFull) + ' / min ' + fmt(b.amountMin) + ' ' + badge + ' ' + onceBadge + ' ' + debtBadge + '</div>' +
-    '<div class="item-sub">' + paidFromBadge + '</div>' +
-    (flag ? '<div class="item-flag">' + flag + '</div>' : '') +
-    '<div class="item-actions">' +
-      '<span class="segmented" data-id="'+b.id+'">' +
-        '<button data-act="paymode" data-mode="full" data-id="'+b.id+'" type="button" class="'+(b.payMode==='full'?'active':'')+'">full</button>' +
-        '<button data-act="paymode" data-mode="min" data-id="'+b.id+'" type="button" class="'+(b.payMode==='min'?'active':'')+'">min</button>' +
-      '</span>' +
-      '<label class="paid-check"><input type="checkbox" data-act="paid" data-id="'+b.id+'" ' + (b.paid?'checked':'') + '> <span class="paid-label">paid</span></label>' +
-      '<button data-act="edit-bill" data-id="'+b.id+'" type="button">edit</button>' +
-      '<button data-act="del-bill" data-id="'+b.id+'" type="button">delete</button>' +
-    '</div>' +
-  '</div>';
+  var late = !b.paid && daysUntil(b.dueDate) < 0;
+  return rowHtml({
+    kind:'bill', id:b.id, cls:(b.paid ? 'done' : '') + (late ? ' overdue' : ''), tick:(b.paid ? 'done' : 'open'),
+    name:escapeHtml(b.name), dim:LookWords.dueLine(b.dueDate, todayMid(), b.paid),
+    chip: late ? ['late', 'LATE'] : null, amt:fmt(billAmount(b)),
+    open: function(){
+      var buttons = b.paid ? [['unpay-bill','Not paid']]
+        : (b.payMode === 'custom'
+          ? [['pay-set','Paid as set',true], ['pay-full','Paid in full']]
+          : [['pay-full','Paid in full',b.payMode !== 'min'], ['pay-min','Paid minimum',b.payMode === 'min']]);
+      return openHtml(b.id, [billDetailLine(b), billFloorFlag(b)], buttons.concat([['edit-bill','Change'], ['del-bill','Delete']]));
+    }
+  });
 }
 
 function renderBills(){
-  var pending = DATA.bills.filter(function(b){ return !b.paid; })
-    .sort(function(a,b){ return daysUntil(a.dueDate) - daysUntil(b.dueDate); });
-  var paid = DATA.bills.filter(function(b){ return b.paid; })
-    .sort(function(a,b){ return daysUntil(a.dueDate) - daysUntil(b.dueDate); });
+  var byDate = function(a,b){ return daysUntil(a.dueDate) - daysUntil(b.dueDate); };
+  var pending = DATA.bills.filter(function(b){ return !b.paid; }).sort(byDate);
+  var paid = DATA.bills.filter(function(b){ return b.paid; }).sort(byDate);
 
-  document.getElementById('bills-pending').innerHTML = pending.length
-    ? pending.map(billRowHtml).join('')
-    : '<div class="hint">No pending bills.</div>';
-  document.getElementById('bills-paid').innerHTML = paid.length
-    ? paid.map(billRowHtml).join('')
-    : '<div class="hint">No paid bills yet.</div>';
-
-  document.getElementById('count-bills-pending').textContent = '(' + pending.length + ')';
-  document.getElementById('count-bills-paid').textContent = '(' + paid.length + ')';
+  document.getElementById('bills-pending').innerHTML = pending.map(billRowHtml).join('') || noneHtml('Nothing to pay.');
+  document.getElementById('bills-paid').innerHTML = paid.map(billRowHtml).join('') || noneHtml('Nothing paid yet.');
+  document.getElementById('count-bills-pending').textContent = pending.length;
+  document.getElementById('count-bills-paid').textContent = paid.length;
 }
 
 /* ============ RENDER: INCOME ============ */
+function incomeDimLine(i){
+  var today = todayMid();
+  if(i.received){
+    return i.receivedDate ? 'Came in ' + LookWords.dayWords(i.receivedDate, today)
+      : 'Came in' + (i.expectedDate ? '. Was expected ' + LookWords.dayWords(i.expectedDate, today) : '');
+  }
+  var repeats = repeatWords(i.recurrence);
+  return (i.agentFrom ? 'From ' + escapeHtml(i.agentFrom) + '. ' : '') +
+    (LookWords.dayWords(i.expectedDate, today) || 'No date') + (repeats ? ', ' + repeats : '') + '.' +
+    (i.confidence === 'likely' ? ' Likely, not confirmed.' : (i.confidence === 'hopeful' ? ' Hopeful, not counted on.' : ''));
+}
+
 function incomeRowHtml(i){
-  var badgeClass = i.received ? 'received' : i.confidence;
-  var badgeText = i.received ? 'RECEIVED' : i.confidence.toUpperCase();
-  var fromBadge = i.agentFrom ? '<span class="badge crew">FROM ' + escapeHtml(String(i.agentFrom).toUpperCase()) + '</span> ' : '';
   var isNew = (DATA.agentNew || []).indexOf(i.id) !== -1;
   var toAccount = num(i.agentToAccount) > 0;
-  var check = i.agentUnmatched ? ' <span class="badge check">NO MATCHING INVOICE</span>' : '';
-  var checkHint = i.agentUnmatched && i.received ? '<div class="hint crew-hint">No invoice here matched it, so it was added on its own. If it pays one you added yourself, tick that one received and delete this.</div>' : '';
-  var recurBadge = i.recurrence === 'monthly' ? '<span class="badge onetime">MONTHLY</span>' : (recurrenceStep(i.recurrence) > 1 ? '<span class="badge onetime">'+recurrenceBadgeText(i.recurrence)+'</span>' : '');
-  return '<div class="item' + (isNew ? ' is-new' : '') + '" data-id="'+i.id+'">' +
-    '<div class="item-top">' +
-      '<span class="item-name">' + (isNew ? '<span class="new-tag">NEW</span> ' : '') + escapeHtml(i.name) + '</span>' +
-      '<span class="item-amt">' + fmt(i.amount) + '</span>' +
-    '</div>' +
-    '<div class="item-sub">' + (i.received && i.receivedDate ? 'Received ' + fmtDate(i.receivedDate) : 'Expected ' + fmtDate(i.expectedDate)) + ' &middot; <span class="badge ' + badgeClass + '">' + badgeText + '</span> ' + fromBadge + recurBadge + check + '</div>' + checkHint +
-    (toAccount ? '<div class="crew-account"><span>' + fmt(i.agentToAccount) + ' came in. Which account did it go into?</span><button class="btn small" type="button" data-act="crew-to-account" data-id="'+i.id+'">Pick the account</button></div>' : '') +
-    '<div class="item-actions">' +
-      '<label class="paid-check"><input type="checkbox" data-act="received" data-id="'+i.id+'" ' + (i.received?'checked':'') + '> received</label>' +
-      '<button data-act="edit-income" data-id="'+i.id+'" type="button">edit</button>' +
-      '<button data-act="del-income" data-id="'+i.id+'" type="button">delete</button>' +
-    '</div>' +
-  '</div>';
+  return rowHtml({
+    kind:'income', id:i.id, cls:(i.received ? 'done' : '') + (isNew ? ' is-new' : ''), tick:(i.received ? 'done' : 'open'),
+    name:escapeHtml(i.name), dim:incomeDimLine(i),
+    chip: isNew ? ['new', 'NEW'] : (i.agentUnmatched ? ['late', 'CHECK'] : null), amt:fmt(i.amount),
+    below: toAccount ? '<div class="crew-account"><span>' + fmt(i.agentToAccount) + ' came in. Which account did it go into?</span><button class="btn" type="button" data-act="crew-to-account" data-id="'+i.id+'">Pick the account</button></div>' : '',
+    open: function(){
+      var check = i.agentUnmatched
+        ? '<span class="crew-hint">No invoice here matched it, so it was added on its own.' + (i.received ? ' If it pays one you added yourself, mark that one as came in and delete this.' : '') + '</span>'
+        : '';
+      return openHtml(i.id, [check],
+        [i.received ? ['ungot-income','Not yet'] : ['got-income','Came in',true], ['edit-income','Change'], ['del-income','Delete']]);
+    }
+  });
 }
 
 function renderIncome(){
   // Crew payments still waiting for an account stay on top until he answers.
   var toAccount = AgentEntries.waitingForAccount(DATA);
-  var pending = DATA.income.filter(function(i){ return !i.received && toAccount.indexOf(i) === -1; })
-    .sort(function(a,b){ return daysUntil(a.expectedDate) - daysUntil(b.expectedDate); });
+  var byDate = function(a,b){ return daysUntil(a.expectedDate) - daysUntil(b.expectedDate); };
+  var pending = DATA.income.filter(function(i){ return !i.received && toAccount.indexOf(i) === -1; }).sort(byDate);
+  var received = DATA.income.filter(function(i){ return i.received && toAccount.indexOf(i) === -1; }).sort(byDate);
   document.getElementById('income-came-in').innerHTML = toAccount.length
-    ? '<div class="section-title">CAME IN, PICK THE ACCOUNT <span class="muted">(' + toAccount.length + ')</span></div><div class="list">' + toAccount.map(incomeRowHtml).join('') + '</div>'
+    ? '<div class="lab near"><span>CAME IN, PICK THE ACCOUNT</span> <b>' + toAccount.length + '</b></div><div class="rows">' + toAccount.map(incomeRowHtml).join('') + '</div>'
     : '';
-  var received = DATA.income.filter(function(i){ return i.received && toAccount.indexOf(i) === -1; })
-    .sort(function(a,b){ return daysUntil(a.expectedDate) - daysUntil(b.expectedDate); });
 
-  document.getElementById('income-pending').innerHTML = pending.length
-    ? pending.map(incomeRowHtml).join('')
-    : '<div class="hint">No pending income.</div>';
-  document.getElementById('income-received').innerHTML = received.length
-    ? received.map(incomeRowHtml).join('')
-    : '<div class="hint">No received income yet.</div>';
+  document.getElementById('income-pending').innerHTML = pending.map(incomeRowHtml).join('') || noneHtml('Nothing coming yet.');
+  document.getElementById('income-received').innerHTML = received.map(incomeRowHtml).join('') || noneHtml('Nothing has come in yet.');
+  document.getElementById('count-income-pending').textContent = pending.length;
+  document.getElementById('count-income-received').textContent = received.length;
 
-  document.getElementById('count-income-pending').textContent = '(' + pending.length + ')';
-  document.getElementById('count-income-received').textContent = '(' + received.length + ')';
-
-  document.getElementById('income-total').textContent = fmt(totalExpectedIncome());
+  var days = windowDays();
+  document.getElementById('income-days').textContent = days;
+  document.getElementById('income-total').textContent = fmt(incomeSum(days, ['confirmed','likely','hopeful']));
+  document.getElementById('income-confirmed').textContent = fmt(incomeSum(days, ['confirmed']));
   if(window.AgentView) window.AgentView.renderDot((DATA.agentNew || []).length);
 }
 
@@ -959,72 +1006,45 @@ function priorityOrderIsStale(){
   return sorted.length > 1 && sorted.some(function(d, i){ return d.id !== suggested[i].id; });
 }
 
-function bombRowHtml(d, globalIdx, groupIdx, groupLen){
+/* A debt's row: its number in a ring, one dim line (the deadline or the rate), and arrows only when it shares its
+   group. The rest (what a missed deadline costs, what clears it in time) is under the open row. */
+function debtRowHtml(d, globalIdx, groupIdx, groupLen){
   var promo = debtGroupAPromo(d);
-  var ending = endingPromos(d);
-  var endingAmount = promosAmount(ending);
-  var isBomb = ending.some(function(p){ return p.promoType === 'deferredInterest'; });
-  var risk = isBomb ? endingRisk(ending) : null;
-  var badgeClass = isBomb ? 'bomb' : 'reverts';
-  var badgeText = isBomb
-    ? ('BOMB ' + (risk !== null ? '~'+fmt(risk) : '?'))
-    : ('REVERTS ' + (promo.revertApr!=null ? num(promo.revertApr).toFixed(2)+'%' : '?'));
-  var dl = promo.promoDeadline;
-  var dDays = dl ? daysUntil(dl) : null;
-  var escalation = dDays === null ? '' : (dDays < 60 ? 'urgent' : (dDays < 150 ? 'warn' : ''));
-  var deadlineText = dl
-    ? (fmtDate(dl) + (dDays !== null ? ' &middot; ' + (dDays<0 ? 'OVERDUE' : (dDays+'d left')) : ''))
-    : 'no deadline set, add one';
-  var costText = ending.length > 1 ? costOfEndingText(ending) : costOfMissingText(promo);
-  var clearText = monthlyToClearText(ending);
-  var namePart = (ending.length === 1 && promo.name) ? escapeHtml(d.name) + ' <span class="muted">(' + escapeHtml(promo.name) + ')</span>' : escapeHtml(d.name);
-  return '<div class="debt-row" data-id="'+d.id+'">' +
-    '<div class="debt-top">' +
-      '<div class="debt-rank">' +
-        '<button data-act="rank-up" data-id="'+d.id+'" type="button" ' + (groupIdx===0?'disabled':'') + '>▲</button>' +
-        '<button data-act="rank-down" data-id="'+d.id+'" type="button" ' + (groupIdx===groupLen-1?'disabled':'') + '>▼</button>' +
-      '</div>' +
-      '<span class="debt-name">#' + (globalIdx+1) + ' ' + namePart + '</span>' +
-      '<span class="debt-amt-col"><span class="item-amt">' + fmt(debtTotalBalance(d)) + '</span>' +
-        '<span class="debt-promo-bal">' + fmt(endingAmount) + ' promo ending</span></span>' +
-    '</div>' +
-    '<div class="debt-signals"><span class="badge '+badgeClass+'">'+badgeText+'</span></div>' +
-    '<div class="debt-signals'+(escalation?' '+escalation:'')+'">' + deadlineText + '</div>' +
-    (costText ? '<div class="debt-signals">' + costText + '</div>' : '') +
-    (clearText ? '<div class="debt-signals">' + clearText + '</div>' : '') +
-    '<div class="item-actions">' +
-      '<button data-act="pay-debt" data-id="'+d.id+'" type="button">record payment</button>' +
-      '<button data-act="edit-debt" data-id="'+d.id+'" type="button">edit</button>' +
-      '<button data-act="del-debt" data-id="'+d.id+'" type="button">delete</button>' +
-    '</div>' +
-  '</div>';
-}
-
-function rateRowHtml(d, globalIdx, groupIdx, groupLen){
-  var apr = debtEffectiveApr(d);
-  var aprText = apr > 0 ? num(apr).toFixed(2)+'% APR' : 'APR unknown, add it';
-  return '<div class="debt-row" data-id="'+d.id+'">' +
-    '<div class="debt-top">' +
-      '<div class="debt-rank">' +
-        '<button data-act="rank-up" data-id="'+d.id+'" type="button" ' + (groupIdx===0?'disabled':'') + '>▲</button>' +
-        '<button data-act="rank-down" data-id="'+d.id+'" type="button" ' + (groupIdx===groupLen-1?'disabled':'') + '>▼</button>' +
-      '</div>' +
-      '<span class="debt-name">#' + (globalIdx+1) + ' ' + escapeHtml(d.name) + '</span>' +
-      '<span class="item-amt">' + fmt(debtTotalBalance(d)) + '</span>' +
-    '</div>' +
-    '<div class="debt-signals">' + aprText + '</div>' +
-    '<div class="item-actions">' +
-      '<button data-act="pay-debt" data-id="'+d.id+'" type="button">record payment</button>' +
-      '<button data-act="edit-debt" data-id="'+d.id+'" type="button">edit</button>' +
-      '<button data-act="del-debt" data-id="'+d.id+'" type="button">delete</button>' +
-    '</div>' +
-  '</div>';
+  var dim, lines = [], soon = false;
+  if(promo){
+    var ending = endingPromos(d);
+    var isBomb = ending.some(function(p){ return p.promoType === 'deferredInterest'; });
+    var dl = promo.promoDeadline;
+    var dDays = dl ? daysUntil(dl) : null;
+    soon = dDays !== null && dDays < 60;
+    dim = (isBomb ? 'Deferred interest' : '0%') + (dl ? ' until ' + fmtDate(dl) : ', no deadline set. Add one.') +
+      (dDays !== null && dDays < 150 ? ', ' + Math.max(dDays, 0) + (dDays === 1 ? ' day left' : ' days left') : '');
+    var named = (ending.length === 1 && promo.name) ? ' (' + escapeHtml(promo.name) + ')' : '';
+    // One dim line under the open row: what is ending, what a miss costs, what clears it in time.
+    lines.push([fmt(promosAmount(ending)) + ' of it is the promo ending' + named, ending.length > 1 ? costOfEndingText(ending) : costOfMissingText(promo), monthlyToClearText(ending)]
+      .filter(Boolean).map(function(t){ return firstUp(t) + '.'; }).join(' '));
+  } else {
+    var apr = debtEffectiveApr(d);
+    dim = apr > 0 ? (+num(apr).toFixed(2)) + '%' : 'Rate not set. Add it.';
+  }
+  var shares = groupLen > 1;
+  return rowHtml({
+    kind:'debt', id:d.id, num:globalIdx + 1, name:escapeHtml(d.name), dim:dim,
+    chip: soon ? ['late', 'SOON'] : null, amt:fmt(debtTotalBalance(d)), amtUnder:shares,
+    side: shares ? '<div class="chev">' +
+        '<button data-act="rank-up" data-id="'+d.id+'" type="button" aria-label="Move up" ' + (groupIdx===0?'disabled':'') + '>' + IC_UP + '</button>' +
+        '<button data-act="rank-down" data-id="'+d.id+'" type="button" aria-label="Move down" ' + (groupIdx===groupLen-1?'disabled':'') + '>' + IC_DOWN + '</button>' +
+      '</div>' : '',
+    open: function(){
+      return openHtml(d.id, lines, [['pay-debt','Record payment',true], ['edit-debt','Change'], ['del-debt','Delete']]);
+    }
+  });
 }
 
 function renderPriorityTriageNote(groupA){
   var el = document.getElementById('priority-triage-note');
   if(!el) return;
-  if(!groupA.length){ el.style.display = 'none'; return; }
+  if(!groupA.length){ el.hidden = true; return; }
 
   var targets = groupA.map(function(d){
     var p = debtGroupAPromo(d);
@@ -1036,7 +1056,7 @@ function renderPriorityTriageNote(groupA){
   });
   var totalNeeded = targets.reduce(function(s,t){ return s + t.monthly; }, 0);
   var surplus = confirmedLeftover();
-  if(surplus >= totalNeeded){ el.style.display = 'none'; return; }
+  if(surplus >= totalNeeded){ el.hidden = true; return; }
 
   var bombs = targets.filter(function(t){ return t.isBomb; })
     .sort(function(a,b){
@@ -1055,14 +1075,14 @@ function renderPriorityTriageNote(groupA){
     return escapeHtml(t.debt.name) + ', ' + (risk !== null ? '~'+fmt(risk) : '?') + ' at risk';
   }).join(', ');
   var slipText = reverts.map(function(t){
-    return escapeHtml(t.debt.name) + ', 0%' + (t.promo.revertApr!=null ? ('&rarr;'+num(t.promo.revertApr).toFixed(2)+'%') : '') + ', no lump';
+    return escapeHtml(t.debt.name) + ', 0%' + (t.promo.revertApr!=null ? (' then '+num(t.promo.revertApr).toFixed(2)+'%') : '') + ', no lump';
   }).join(', ');
 
-  var msg = 'Your surplus covers ' + fundedCount + ' of ' + ordered.length + ' deadline targets this month.';
+  var msg = 'What you have left covers ' + fundedCount + ' of ' + ordered.length + ' deadline targets this month.';
   if(protectText) msg += ' Protect: ' + protectText + '.';
   if(slipText) msg += ' If something has to give, let ' + slipText + ' slide into the rate pile.';
   el.innerHTML = msg;
-  el.style.display = 'block';
+  el.hidden = false;
 }
 
 function renderPriority(){
@@ -1074,7 +1094,7 @@ function renderPriority(){
   }
 
   var sorted = trackedDebts().sort(function(a,b){ return num(a.priorityRank) - num(b.priorityRank); });
-  document.getElementById('priority-stale-notice').style.display = priorityOrderIsStale() ? 'block' : 'none';
+  document.getElementById('priority-stale-notice').hidden = !priorityOrderIsStale();
 
   var totalDebt = sorted.reduce(function(s,d){ return s + debtTotalBalance(d); }, 0);
   document.getElementById('priority-total-debt').textContent = fmt(totalDebt);
@@ -1085,26 +1105,16 @@ function renderPriority(){
   renderPriorityTriageNote(groupA);
 
   if(!sorted.length){
-    list.innerHTML = '<div class="hint">No debts yet.</div>';
+    list.innerHTML = noneHtml('No debts yet. They come from Bills: tick &ldquo;Also track as debt&rdquo; on a bill.');
     return;
   }
 
-  var html = '';
-  if(groupA.length){
-    html += '<div class="priority-section-title">DEADLINE BOMBS (' + groupA.length + ')</div>';
-    html += groupA.map(function(d, gi){
-      var globalIdx = sorted.indexOf(d);
-      return bombRowHtml(d, globalIdx, gi, groupA.length);
-    }).join('');
+  function group(title, debts, ruled){
+    if(!debts.length) return '';
+    return '<div class="lab' + (ruled ? ' ruled' : '') + '"><span>' + title + '</span><b>' + debts.length + '</b></div><div class="rows">' +
+      debts.map(function(d, gi){ return debtRowHtml(d, sorted.indexOf(d), gi, debts.length); }).join('') + '</div>';
   }
-  if(groupB.length){
-    html += '<div class="priority-section-title">RATE DEBTS (' + groupB.length + ')</div>';
-    html += groupB.map(function(d, gi){
-      var globalIdx = sorted.indexOf(d);
-      return rateRowHtml(d, globalIdx, gi, groupB.length);
-    }).join('');
-  }
-  list.innerHTML = html;
+  list.innerHTML = group('DEADLINES FIRST', groupA, false) + group('THEN BY RATE', groupB, groupA.length > 0);
 }
 
 function renderAll(){
@@ -1113,38 +1123,29 @@ function renderAll(){
   renderBills();
   renderIncome();
   renderPriority();
+  renderChrome();
+  fitNumbers();
   if(window.MoveView) window.MoveView.renderCard();
 }
 
-/* ============ COLLAPSE TOGGLES ============ */
+/* ============ FOLDS ============ */
 document.querySelectorAll('.collapse-toggle').forEach(function(el){
   el.addEventListener('click', function(){
-    var target = document.getElementById(el.dataset.target);
-    var arrow = document.getElementById('arrow-' + el.dataset.target);
-    var collapsed = target.classList.toggle('collapsed');
-    if(arrow) arrow.innerHTML = collapsed ? '&#9656;' : '&#9662;';
-    if(!collapsed){
-      el.scrollIntoView({block:'start'});
-    }
+    var collapsed = document.getElementById(el.dataset.target).classList.toggle('collapsed');
+    el.setAttribute('aria-expanded', String(!collapsed));
   });
 });
 
-/* ============ INFO TOGGLES ============ */
+/* ============ WHAT A NUMBER MEANS: tap it ============ */
 document.querySelectorAll('.info-toggle').forEach(function(el){
   el.addEventListener('click', function(e){
-    e.stopPropagation();
+    if(e.target.closest('select')) return;
     var box = document.getElementById(el.dataset.target);
     if(box) box.classList.toggle('open');
   });
 });
-document.getElementById('rw-verdict').addEventListener('click', function(){
-  document.getElementById('info-verdict').classList.toggle('open');
-});
 
 /* ============ TAB NAV ============ */
-function updateResetBarVisibility(screenName){
-  document.getElementById('addBillBannerBtn').classList.toggle('show', screenName === 'bills');
-}
 document.querySelectorAll('#tabbar .tab').forEach(function(btn){
   btn.addEventListener('click', function(){
     var was = document.querySelector('#tabbar .tab.active');
@@ -1156,14 +1157,14 @@ document.querySelectorAll('#tabbar .tab').forEach(function(btn){
     document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
     btn.classList.add('active');
     document.getElementById('screen-' + btn.dataset.screen).classList.add('active');
-    updateResetBarVisibility(btn.dataset.screen);
+    OPEN_ROW = null;
+    renderAll();
     document.querySelector('main').scrollTop = 0;
-    window.scrollTo(0,0);
   });
 });
+window.addEventListener('resize', fitNumbers);
 
 /* ============ FORM BUILDERS ============ */
-function closeForm(containerId){ document.getElementById(containerId).innerHTML = ''; }
 
 function bindEnterToSave(containerEl, saveBtnId, reopenFn, existing){
   if(containerEl._enterHandler){
@@ -1183,7 +1184,8 @@ function bindEnterToSave(containerEl, saveBtnId, reopenFn, existing){
 function accountFormHtml(a){
   a = a || {};
   return '<div class="form">' +
-    '<div class="form-row"><label>NAME</label><input type="text" id="f-acct-name" value="'+escapeHtml(a.name||'')+'" placeholder="e.g. BOA checking"></div>' +
+    '<div class="section-title">' + (a.id ? 'CHANGE AN ACCOUNT' : 'ADD AN ACCOUNT') + '</div>' +
+    '<div class="form-row"><label>NAME</label><input type="text" id="f-acct-name" value="'+escapeHtml(a.name||'')+'" placeholder="e.g. Checking"></div>' +
     '<div class="form-row"><label>BALANCE</label><input type="number" step="0.01" id="f-acct-balance" value="'+(a.balance!=null?a.balance:'')+'" placeholder="0.00"></div>' +
     '<div class="form-row"><label><input type="checkbox" id="f-acct-iscard" '+(a.acctType==='creditCard'?'checked':'')+' style="width:auto;"> This is a credit card</label></div>' +
     '<div class="form-row"><label><input type="checkbox" id="f-acct-excluded" '+((a.excluded || a.acctType==='creditCard')?'checked':'')+(a.acctType==='creditCard'?' disabled':'')+' style="width:auto;"> Exclude from spendable cash</label></div>' +
@@ -1194,57 +1196,29 @@ function accountFormHtml(a){
   '</div>';
 }
 
-/* Page scroll lock for every popup. Watching the overlay's own "open" class
-   covers all of them (forms, mark-paid, weekly list, ...) without touching each
-   place that opens one. Hiding the page scrollbar would nudge the centered
-   column sideways on desktop, so its width is added back as padding. */
-(function(){
-  var overlay = document.getElementById('modalOverlay');
-  var locked = false;
-  function sync(){
-    var open = overlay.classList.contains('open');
-    if(open === locked) return;
-    locked = open;
-    var root = document.documentElement;
-    if(open){
-      var bar = window.innerWidth - root.clientWidth;
-      document.body.style.paddingRight = bar > 0 ? bar + 'px' : '';
-      root.classList.add('modal-open');
-    } else {
-      root.classList.remove('modal-open');
-      document.body.style.paddingRight = '';
-    }
-  }
-  new MutationObserver(sync).observe(overlay, { attributes:true, attributeFilter:['class'] });
-  // iOS can still drag the page under a fixed overlay: stop touch drags that
-  // begin on the dim area, or inside a popup too short to scroll anyway.
-  overlay.addEventListener('touchmove', function(e){
-    var card = e.target.closest ? e.target.closest('.modal-card') : null;
-    if(!card || card.scrollHeight <= card.clientHeight) e.preventDefault();
-  }, { passive:false });
-})();
-
-var pendingPaidCheckbox = null;
-var pendingReceivedCheckbox = null;
+/* A sheet sits inside the computer's screen, and the page behind it never scrolls (only the screen's own list
+   does). iOS can still drag what's under an overlay: stop touch drags that begin on the dim area, or inside a
+   sheet too short to scroll anyway. */
+document.getElementById('modalOverlay').addEventListener('touchmove', function(e){
+  var card = e.target.closest ? e.target.closest('.modal-card') : null;
+  if(!card || card.scrollHeight <= card.clientHeight) e.preventDefault();
+}, { passive:false });
 
 function closeModal(){
   document.getElementById('modalOverlay').classList.remove('open');
   document.getElementById('modalCard').innerHTML = '';
-  if(pendingPaidCheckbox){
-    pendingPaidCheckbox.checked = false;
-    pendingPaidCheckbox = null;
-  }
-  if(pendingReceivedCheckbox){
-    pendingReceivedCheckbox.checked = false;
-    pendingReceivedCheckbox = null;
-  }
 }
+/* On a computer, Esc puts a sheet or the options menu away, as its Cancel would. */
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'Escape') return;
+  if(document.getElementById('modalOverlay').classList.contains('open')) closeModal();
+  document.getElementById('menuDropdown').classList.remove('open');
+  document.getElementById('menuBtn').setAttribute('aria-expanded', 'false');
+});
 
 function openAccountForm(existing){
-  var isModal = !!existing;
-  var container = isModal ? document.getElementById('modalCard') : document.getElementById('rw-accountForm');
-  container.innerHTML = accountFormHtml(existing);
-  if(isModal) document.getElementById('modalOverlay').classList.add('open');
+  var container = document.getElementById('modalCard');
+  openSheet(accountFormHtml(existing));
 
   // A credit card is never spendable cash, so ticking it locks "exclude" on.
   var cardBox = document.getElementById('f-acct-iscard');
@@ -1268,11 +1242,11 @@ function openAccountForm(existing){
       if(isCard) acct.acctType = 'creditCard';
       DATA.accounts.push(acct);
     }
-    if(isModal){ closeModal(); } else { closeForm('rw-accountForm'); }
+    closeModal();
     save();
   });
   document.getElementById('f-acct-cancel').addEventListener('click', function(){
-    if(isModal){ closeModal(); } else { closeForm('rw-accountForm'); }
+    closeModal();
   });
   bindEnterToSave(container, 'f-acct-save', function(){ openAccountForm(null); }, existing);
 }
@@ -1329,16 +1303,17 @@ function billFormHtml(b){
     (DATA.accounts.length ? '' : '<p class="hint" style="padding-top:0;">Add an account on the Runway screen to select one, or choose Cash.</p>');
 
   var html = '<div class="form">' +
+    '<div class="section-title">' + (b.id ? 'CHANGE A BILL' : 'ADD A BILL') + '</div>' +
     '<div class="form-row"><label>NAME</label><input type="text" id="f-bill-name" value="'+escapeHtml(b.name||'')+'" placeholder="e.g. Mortgage"></div>' +
     '<div class="form-row"><label>TYPE</label><select id="f-bill-type">'+typeOptions+'</select></div>' +
     balanceFieldHtml +
     minAmountFieldHtml +
     aprFieldHtml +
     '<div id="bill-debt-section" style="display:'+(isDebt?'block':'none')+'; margin-bottom:16px;">' +
-      '<div class="section-title" style="font-size:13px; letter-spacing:1px; margin-top:2px; padding-bottom:4px;">DEBT DETAILS</div>' +
+      '<div class="section-title sub">DEBT DETAILS</div>' +
       '<div id="promoRows">' + bucketRowsHtml + '</div>' +
       '<div class="warning" id="bucket-sum-warning" style="display:none;"></div>' +
-      '<button type="button" class="add-btn" id="addPromoRowBtn">+ Add a promo</button>' +
+      '<button type="button" class="btn secondary wide" id="addPromoRowBtn">Add a promo</button>' +
     '</div>' +
     '<div class="form-row"><label>DUE DATE</label><input type="date" id="f-bill-due" value="'+(b.dueDate||'')+'"></div>' +
     '<div class="form-row"><label>PAY MODE</label>' +
@@ -1367,12 +1342,12 @@ function billFormHtml(b){
 }
 
 function openBillForm(existing){
-  var isModal = true;
   var formEl = document.getElementById('modalCard');
 
   function render(dataForForm){
     formEl.innerHTML = billFormHtml(dataForForm);
     document.getElementById('modalOverlay').classList.add('open');
+    if(dataForForm === existing) formEl.scrollTop = 0;
     wire();
     refreshPromoRowsUI();
   }
@@ -1392,6 +1367,7 @@ function openBillForm(existing){
       autopay: document.getElementById('f-bill-autopay').checked,
       apr: document.getElementById('f-bill-apr') ? document.getElementById('f-bill-apr').value : (existing ? existing.apr : null),
       wantsDebt: document.getElementById('f-bill-asdebt').checked,
+      id: existing ? existing.id : undefined,
       linkedDebtId: existing ? existing.linkedDebtId : null
     };
     if(overrides){ for(var k in overrides) s[k] = overrides[k]; }
@@ -1410,7 +1386,7 @@ function openBillForm(existing){
       var savedState = currentFormState({ bankAccountId: existing ? (existing.bankAccountId || '') : '' });
       formEl.innerHTML =
         '<div class="form">' +
-          '<div class="section-title" style="margin-top:0;">ADD CREDIT CARD</div>' +
+          '<div class="section-title">ADD A CREDIT CARD</div>' +
           '<p class="hint">Just a name to pick from when a bill is paid by card, it won\'t show up as an account or count toward Cash on Hand.</p>' +
           '<div class="form-row"><label>NAME</label><input type="text" id="f-card-name" placeholder="e.g. Visa"></div>' +
           '<div class="form-actions">' +
@@ -1509,11 +1485,11 @@ function openBillForm(existing){
         bill.linkedDebtId = null;
       }
       settleLaggingRecurring(bill);
-      if(isModal){ closeModal(); } else { closeForm('billForm'); }
+      closeModal();
       save();
     });
     document.getElementById('f-bill-cancel').addEventListener('click', function(){
-      if(isModal){ closeModal(); } else { closeForm('billForm'); }
+      closeModal();
     });
   }
 
@@ -1526,6 +1502,7 @@ function incomeFormHtml(i){
   var conf = i.confidence || 'likely';
   var recurrence = i.recurrence || 'once';
   return '<div class="form">' +
+    '<div class="section-title">' + (i.id ? 'CHANGE INCOME' : 'ADD INCOME') + '</div>' +
     '<div class="form-row"><label>NAME</label><input type="text" id="f-inc-name" value="'+escapeHtml(i.name||'')+'" placeholder="e.g. Booking deposit"></div>' +
     '<div class="form-row"><label>AMOUNT</label><input type="number" step="0.01" id="f-inc-amount" value="'+(i.amount!=null?i.amount:'')+'" placeholder="0.00"></div>' +
     '<div class="form-row"><label>EXPECTED DATE</label><input type="date" id="f-inc-date" value="'+(i.expectedDate||'')+'"></div>' +
@@ -1555,27 +1532,26 @@ function incomeReceivedModalHtml(income){
     return '<option value="'+a.id+'">'+escapeHtml(a.name)+'</option>';
   }).join('');
   return '<div class="form">' +
-    '<div class="section-title" style="margin-top:0;">MARK AS RECEIVED</div>' +
+    '<div class="section-title">IT CAME IN</div>' +
     '<p class="hint">Is &ldquo;' + escapeHtml(income.name) + '&rdquo; already in an account balance, or should it be added now?</p>' +
     (hasAccounts
       ? '<div class="form-row"><label>AMOUNT</label><input type="number" step="0.01" id="f-increcv-amount" value="'+num(income.amount)+'" placeholder="0.00"></div>' +
         '<div class="form-row"><label>BANK / ACCOUNT</label><select id="f-increcv-account">'+bankOptionsHtml+'</select></div>'
       : '<p class="hint">Add an account on the Runway screen to add this amount there.</p>') +
     '<div class="form-actions" style="flex-direction:column;">' +
-      (hasAccounts ? '<button class="btn" id="f-increcv-add" type="button">Add to balance &amp; mark received</button>' : '') +
-      '<button class="btn secondary" id="f-increcv-skip" type="button">Already in balance</button>' +
+      (hasAccounts ? '<button class="btn" id="f-increcv-add" type="button">Add it to this account</button>' : '') +
+      '<button class="btn secondary" id="f-increcv-skip" type="button">It&rsquo;s already counted there</button>' +
       '<button class="btn secondary" id="f-increcv-cancel" type="button">Cancel</button>' +
     '</div>' +
   '</div>';
 }
 
 function openIncomeForm(existing){
-  var isModal = !!existing;
-  var formEl = isModal ? document.getElementById('modalCard') : document.getElementById('incomeForm');
+  var formEl = document.getElementById('modalCard');
 
   function render(dataForForm){
     formEl.innerHTML = incomeFormHtml(dataForForm);
-    if(isModal) document.getElementById('modalOverlay').classList.add('open');
+    document.getElementById('modalOverlay').classList.add('open');
     wire();
   }
 
@@ -1586,14 +1562,15 @@ function openIncomeForm(existing){
       expectedDate: document.getElementById('f-inc-date').value,
       confidence: document.getElementById('f-inc-conf').value,
       recurrence: document.getElementById('f-inc-recurring').value,
-      received: document.getElementById('f-inc-received').checked
+      received: document.getElementById('f-inc-received').checked,
+      id: existing ? existing.id : undefined
     };
     if(overrides){ for(var k in overrides) s[k] = overrides[k]; }
     return s;
   }
 
   function wire(){
-    if(isModal){
+    {
       document.getElementById('f-inc-received').addEventListener('change', function(e){
         if(!e.target.checked) return;
         var savedState = currentFormState({ received: false });
@@ -1632,11 +1609,11 @@ function openIncomeForm(existing){
       } else {
         DATA.income.push({ id:uid(), name:name, amount:amount, expectedDate:date, confidence:conf, recurrence:recurrence, received:received });
       }
-      if(isModal){ closeModal(); } else { closeForm('incomeForm'); }
+      closeModal();
       save();
     });
     document.getElementById('f-inc-cancel').addEventListener('click', function(){
-      if(isModal){ closeModal(); } else { closeForm('incomeForm'); }
+      closeModal();
     });
     bindEnterToSave(formEl, 'f-inc-save', function(){ openIncomeForm(null); }, existing);
   }
@@ -1662,7 +1639,7 @@ function debtPromoRowHtml(p, idx){
   return '<div class="promo-row">' +
     '<div class="promo-row-header">' +
       '<input type="text" class="promo-title-input" value="'+escapeHtml(p.name||'')+'" placeholder="Promo ' + ((idx||0)+1) + '">' +
-      '<button type="button" class="promo-collapse-btn">' + (collapsed ? '&#9656;' : '&#9662;') + '</button>' +
+      '<button type="button" class="promo-collapse-btn" aria-label="Show or hide this promo" aria-expanded="' + !collapsed + '">' + IC_DOWN + '</button>' +
     '</div>' +
     '<div class="promo-row-summary" style="display:'+(collapsed?'block':'none')+';">' + promoSummaryText(p) + '</div>' +
     '<div class="promo-row-body'+(collapsed?' collapsed':'')+'">' +
@@ -1685,7 +1662,7 @@ function debtPromoRowHtml(p, idx){
       '</div>' +
       '<div class="form-row promo-deadline-row" style="display:'+(hasPromo?'block':'none')+';"><label>PROMO DEADLINE</label><input type="date" class="f-debt-deadline" value="'+(p.promoDeadline||'')+'"></div>' +
       '<div class="form-row promo-revert-row" style="display:'+(hasPromo?'block':'none')+';"><label>REVERT APR (becomes the APR above once the promo ends)</label><input type="number" step="0.01" class="f-debt-revert" value="'+(p.revertApr!=null?p.revertApr:'')+'" placeholder="e.g. 28.74"></div>' +
-      '<button type="button" class="remove-row-btn">Remove this promo</button>' +
+      '<button type="button" class="btn secondary wide remove-row-btn">Remove this promo</button>' +
     '</div>' +
   '</div>';
 }
@@ -1725,14 +1702,15 @@ function debtFormHtml(d){
   d = d || {};
   var promos = d.promos || [];
   return '<div class="form">' +
+    '<div class="section-title">CHANGE A DEBT</div>' +
     '<div class="form-row"><label>NAME</label><input type="text" id="f-debt-name" value="'+escapeHtml(d.name||'')+'" placeholder="e.g. Store card"></div>' +
-    '<div class="form-row"><label>BALANCE</label><div style="padding:8px 0; font-size:20px; font-weight:bold;">' + fmt(d.balance) + '</div>' +
+    '<div class="form-row"><label>BALANCE</label><div class="fixed">' + fmt(d.balance) + '</div>' +
       '<p class="hint" style="padding-top:0;">Edit the balance from this debt&rsquo;s linked bill. Promos are part of it, if they add up to more, the balance rises to match when you save.</p></div>' +
     '<div class="form-row"><label>APR</label><input type="number" step="0.01" id="f-debt-apr" value="'+(d.apr!=null?d.apr:'')+'" placeholder="e.g. 24.99">' +
       '<p class="hint" style="padding-top:2px;">The ongoing rate for this card. If you add a promo below, it applies to whatever isn&rsquo;t covered by one.</p></div>' +
     '<div id="promoRows">' + promos.map(function(p, idx){ return debtPromoRowHtml(p, idx); }).join('') + '</div>' +
-    '<button type="button" class="add-btn" id="addPromoRowBtn">+ Add a promo</button>' +
-    '<div class="form-actions" style="margin-top:14px;">' +
+    '<button type="button" class="btn secondary wide" id="addPromoRowBtn">Add a promo</button>' +
+    '<div class="form-actions">' +
       '<button class="btn" id="f-debt-save" type="button">Save</button>' +
       '<button class="btn secondary" id="f-debt-cancel" type="button">Cancel</button>' +
     '</div>' +
@@ -1740,10 +1718,8 @@ function debtFormHtml(d){
 }
 
 function openDebtForm(existing){
-  var isModal = !!existing;
-  var formEl = isModal ? document.getElementById('modalCard') : document.getElementById('debtForm');
-  formEl.innerHTML = debtFormHtml(existing);
-  if(isModal) document.getElementById('modalOverlay').classList.add('open');
+  var formEl = document.getElementById('modalCard');
+  openSheet(debtFormHtml(existing));
   refreshPromoRowsUI();
 
   document.getElementById('addPromoRowBtn').addEventListener('click', function(){
@@ -1780,18 +1756,47 @@ function openDebtForm(existing){
       DATA.debts.push({ id:uid(), name:name, apr:aprTop, promos:promos, balance:0, priorityRank:maxRank+1 });
     }
     tryAutoSuggest();
-    if(isModal){ closeModal(); } else { closeForm('debtForm'); }
+    closeModal();
     save();
   });
   document.getElementById('f-debt-cancel').addEventListener('click', function(){
-    if(isModal){ closeModal(); } else { closeForm('debtForm'); }
+    closeModal();
   });
   bindEnterToSave(formEl, 'f-debt-save', function(){ openDebtForm(null); }, existing);
 }
 
-/* ============ EVENT DELEGATION ============ */
+/* ============ SHEETS THE APP ASKS OR TELLS WITH (inside the screen, never the browser's own boxes) ============ */
+function openSheet(html){
+  var card = document.getElementById('modalCard');
+  card.innerHTML = html;
+  card.scrollTop = 0;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+/* A yes-or-no question. o: title, text, yes, no. */
+function ask(o, onYes){
+  openSheet('<div class="form">' +
+    '<div class="section-title">' + escapeHtml(o.title) + '</div>' +
+    (o.text ? '<p class="sheet-text">' + escapeHtml(o.text) + '</p>' : '') +
+    '<div class="form-actions" style="flex-direction:column;">' +
+      '<button class="btn" id="f-ask-yes" type="button">' + escapeHtml(o.yes) + '</button>' +
+      '<button class="btn secondary" id="f-ask-no" type="button">' + escapeHtml(o.no || 'Cancel') + '</button>' +
+    '</div></div>');
+  document.getElementById('f-ask-yes').addEventListener('click', function(){ closeModal(); onYes(); });
+  document.getElementById('f-ask-no').addEventListener('click', closeModal);
+}
+/* Something he should know, with one button. */
+function tell(title, text){
+  openSheet('<div class="form">' +
+    '<div class="section-title">' + escapeHtml(title) + '</div>' +
+    '<p class="sheet-text" id="f-tell-text">' + escapeHtml(text) + '</p>' +
+    '<div class="form-actions"><button class="btn" id="f-tell-ok" type="button">OK</button></div></div>');
+  document.getElementById('f-tell-ok').addEventListener('click', closeModal);
+}
+function named(list, id){ var x = list.find(function(v){ return v.id === id; }); return x ? x.name : ''; }
+
+/* ============ BUTTONS ON THE SCREENS ============ */
 document.getElementById('rw-addAccountBtn').addEventListener('click', function(){ openAccountForm(null); });
-document.getElementById('addBillBannerBtn').addEventListener('click', function(){ openBillForm(null); });
+document.getElementById('addBillBtn').addEventListener('click', function(){ openBillForm(null); });
 document.getElementById('addIncomeBtn').addEventListener('click', function(){ openIncomeForm(null); });
 
 document.getElementById('rw-windowDaysSelect').addEventListener('change', function(e){
@@ -1804,16 +1809,15 @@ document.getElementById('rw-windowDaysSelect').addEventListener('change', functi
 });
 
 function openCustomWindowDaysPopup(){
-  document.getElementById('modalCard').innerHTML =
+  openSheet(
     '<div class="form">' +
-      '<div class="section-title" style="margin-top:0;">CUSTOM WINDOW</div>' +
-      '<div class="form-row"><label>DAYS</label><input type="number" id="f-customdays" min="1" value="'+windowDays()+'" placeholder="e.g. 45"></div>' +
+      '<div class="section-title">HOW MANY DAYS AHEAD</div>' +
+      '<div class="form-row"><label for="f-customdays">DAYS</label><input type="number" id="f-customdays" min="1" value="'+windowDays()+'" placeholder="e.g. 45"></div>' +
       '<div class="form-actions">' +
         '<button class="btn" id="f-customdays-save" type="button">Save</button>' +
         '<button class="btn secondary" id="f-customdays-cancel" type="button">Cancel</button>' +
       '</div>' +
-    '</div>';
-  document.getElementById('modalOverlay').classList.add('open');
+    '</div>');
   document.getElementById('f-customdays-save').addEventListener('click', function(){
     DATA.billWindowDays = Math.max(1, Math.round(num(document.getElementById('f-customdays').value)) || 30);
     closeModal();
@@ -1826,9 +1830,25 @@ function openCustomWindowDaysPopup(){
   bindEnterToSave(document.getElementById('modalCard'), 'f-customdays-save', null, true);
 }
 
-document.getElementById('floor-input').addEventListener('change', function(e){
-  DATA.floatFloor = num(e.target.value);
-  save();
+/* YOUR FLOOR's CHANGE: the one number, in a sheet. */
+document.getElementById('floor-change').addEventListener('click', function(){
+  openSheet(
+    '<div class="form">' +
+      '<div class="section-title">YOUR FLOOR</div>' +
+      '<p class="hint">The least cash you want left after bills. The app tells you when what&rsquo;s left over falls under it.</p>' +
+      '<div class="form-row"><label for="floor-input">FLOOR AMOUNT</label><input type="number" id="floor-input" step="0.01" value="'+(DATA.floatFloor || '')+'" placeholder="0.00"></div>' +
+      '<div class="form-actions">' +
+        '<button class="btn" id="f-floor-save" type="button">Save</button>' +
+        '<button class="btn secondary" id="f-floor-cancel" type="button">Cancel</button>' +
+      '</div>' +
+    '</div>');
+  document.getElementById('f-floor-save').addEventListener('click', function(){
+    DATA.floatFloor = num(document.getElementById('floor-input').value);
+    closeModal();
+    save();
+  });
+  document.getElementById('f-floor-cancel').addEventListener('click', closeModal);
+  bindEnterToSave(document.getElementById('modalCard'), 'f-floor-save', null, true);
 });
 
 function computeSuggestedOrder(debts){
@@ -1849,25 +1869,96 @@ function applySuggestedOrder(){
   sorted.forEach(function(d, i){ d.priorityRank = i+1; });
 }
 
+/* Called while a form is saving: the note comes up once that form has closed. */
 function tryAutoSuggest(){
   if(DATA.priorityManualOverride){
-    alert('Your manual priority order was kept. To go back to automatic prioritizing, tap "Suggest order" at the top of the Priority screen.');
+    setTimeout(function(){
+      if(!document.getElementById('modalOverlay').classList.contains('open')){
+        tell('YOUR ORDER WAS KEPT', 'The order you set by hand on Priority was kept. To let the app order your debts again, press SUGGEST AN ORDER there.');
+      }
+    }, 0);
     return;
   }
   applySuggestedOrder();
 }
 
 document.getElementById('suggestOrderBtn').addEventListener('click', function(){
-  if(!confirm('Suggest order will re-sort your Priority list automatically and replace any manual ordering you\'ve set. Continue?')) return;
-  DATA.priorityManualOverride = false;
-  applySuggestedOrder();
-  save();
+  ask({ title:'SUGGEST AN ORDER?', text:'The app sorts your Priority list again, and any order you set by hand is replaced.', yes:'Suggest an order', no:'Keep mine' }, function(){
+    DATA.priorityManualOverride = false;
+    applySuggestedOrder();
+    save();
+  });
 });
 document.getElementById('priority-stale-notice').addEventListener('click', function(){
   DATA.priorityManualOverride = false;
   applySuggestedOrder();
   save();
 });
+
+/* Marking a bill paid: PAID IN FULL and PAID MINIMUM set which amount it was, then ask where it came from. */
+function openPaySheet(bill, mode){
+  var amount = mode === 'full' ? num(bill.amountFull) : (mode === 'min' ? num(bill.amountMin) : billAmount(bill));
+  openSheet(payBillModalHtml(bill, amount));
+  function markPaid(){
+    if(mode !== 'set') bill.payMode = mode;
+    applyBillPaymentToDebt(bill);
+    bill.paid = true;
+    settleLaggingRecurring(bill);
+    closeModal();
+    save();
+    maybeOfferStartNextMonth();
+  }
+  var deductBtn = document.getElementById('f-paybill-deduct');
+  if(deductBtn){
+    deductBtn.addEventListener('click', function(){
+      var acct = DATA.accounts.find(function(a){ return a.id === document.getElementById('f-paybill-account').value; });
+      var paidAmount = num(document.getElementById('f-paybill-amount').value);
+      if(acct) acct.balance = num(acct.balance) - paidAmount;
+      markPaid();
+    });
+  }
+  document.getElementById('f-paybill-skip').addEventListener('click', markPaid);
+  document.getElementById('f-paybill-cancel').addEventListener('click', closeModal);
+}
+
+/* Income that came in: add it to an account's balance, or say it's already there. */
+function openReceivedSheet(income){
+  openSheet(incomeReceivedModalHtml(income));
+  function markReceived(){
+    income.received = true;
+    closeModal();
+    save();
+  }
+  var addBtn = document.getElementById('f-increcv-add');
+  if(addBtn){
+    addBtn.addEventListener('click', function(){
+      var acct = DATA.accounts.find(function(a){ return a.id === document.getElementById('f-increcv-account').value; });
+      var addAmount = num(document.getElementById('f-increcv-amount').value);
+      if(acct) acct.balance = num(acct.balance) + addAmount;
+      markReceived();
+    });
+  }
+  document.getElementById('f-increcv-skip').addEventListener('click', markReceived);
+  document.getElementById('f-increcv-cancel').addEventListener('click', closeModal);
+}
+
+function openDebtPaySheet(payDebt){
+  openSheet(debtPaymentModalHtml(payDebt));
+  document.getElementById('f-debtpay-save').addEventListener('click', function(){
+    var amount = num(document.getElementById('f-debtpay-amount').value);
+    var sel = document.getElementById('f-debtpay-apply');
+    if(amount <= 0) return;
+    applyDebtPayment(payDebt, amount, sel ? sel.value : null);
+    closeModal();
+    save();
+  });
+  document.getElementById('f-debtpay-cancel').addEventListener('click', function(){ closeModal(); });
+  bindEnterToSave(document.getElementById('modalCard'), 'f-debtpay-save', null, true);
+}
+
+function askDelete(what, name, onYes){
+  ask({ title:'DELETE THIS ' + what + '?', text:(name ? '“' + name + '” goes for good.' : 'It goes for good.'), yes:'Delete', no:'Keep it' }, function(){ onYes(); save(); });
+}
 
 document.body.addEventListener('click', function(e){
   var collapseBtn = e.target.closest('.promo-collapse-btn');
@@ -1877,7 +1968,7 @@ document.body.addEventListener('click', function(e){
     var summary = promoRow.querySelector('.promo-row-summary');
     var nowCollapsed = !body.classList.contains('collapsed');
     body.classList.toggle('collapsed', nowCollapsed);
-    collapseBtn.innerHTML = nowCollapsed ? '&#9656;' : '&#9662;';
+    collapseBtn.setAttribute('aria-expanded', String(!nowCollapsed));
     if(nowCollapsed){
       summary.textContent = promoSummaryText({
         amount: num(promoRow.querySelector('.f-debt-bal').value),
@@ -1900,44 +1991,47 @@ document.body.addEventListener('click', function(e){
   if(!btn) return;
   var act = btn.dataset.act, id = btn.dataset.id;
 
-  if(act === 'edit-acct'){ openAccountForm(DATA.accounts.find(function(a){return a.id===id;})); }
-  else if(act === 'del-acct'){ if(confirm('Delete this account?')){ DATA.accounts = DATA.accounts.filter(function(a){return a.id!==id;}); save(); } }
+  if(act === 'open-row'){
+    OPEN_ROW = OPEN_ROW === btn.dataset.key ? null : btn.dataset.key;
+    renderAll();
+  }
+
+  else if(act === 'edit-acct'){ openAccountForm(DATA.accounts.find(function(a){return a.id===id;})); }
+  else if(act === 'del-acct'){ askDelete('ACCOUNT', named(DATA.accounts, id), function(){ DATA.accounts = DATA.accounts.filter(function(a){return a.id!==id;}); }); }
 
   else if(act === 'edit-bill'){ openBillForm(DATA.bills.find(function(b){return b.id===id;})); }
-  else if(act === 'del-bill'){ if(confirm('Delete this bill?')){ DATA.bills = DATA.bills.filter(function(b){return b.id!==id;}); save(); } }
-  else if(act === 'paymode'){
+  else if(act === 'del-bill'){ askDelete('BILL', named(DATA.bills, id), function(){ DATA.bills = DATA.bills.filter(function(b){return b.id!==id;}); }); }
+  else if(act === 'pay-full' || act === 'pay-min' || act === 'pay-set'){
     var bill = DATA.bills.find(function(b){return b.id===id;});
-    if(bill){ bill.payMode = btn.dataset.mode; save(); }
+    if(bill) openPaySheet(bill, act.slice(4));
+  }
+  else if(act === 'unpay-bill'){
+    var paidBill = DATA.bills.find(function(b){return b.id===id;});
+    if(paidBill){ paidBill.paid = false; delete paidBill.paidAmount; save(); }
   }
 
   else if(act === 'crew-to-account'){ AgentView.openAccountSheet(id); }
+  else if(act === 'got-income'){
+    var income = DATA.income.find(function(i){return i.id===id;});
+    if(income) openReceivedSheet(income);
+  }
+  else if(act === 'ungot-income'){
+    var gotIncome = DATA.income.find(function(i){return i.id===id;});
+    if(gotIncome){ gotIncome.received = false; save(); }
+  }
   else if(act === 'edit-income'){ openIncomeForm(DATA.income.find(function(i){return i.id===id;})); }
-  else if(act === 'del-income'){ if(confirm('Delete this income entry?')){ DATA.income = DATA.income.filter(function(i){return i.id!==id;}); save(); } }
+  else if(act === 'del-income'){ askDelete('INCOME', named(DATA.income, id), function(){ DATA.income = DATA.income.filter(function(i){return i.id!==id;}); }); }
 
   else if(act === 'edit-debt'){ openDebtForm(DATA.debts.find(function(d){return d.id===id;})); }
   else if(act === 'pay-debt'){
     var payDebt = DATA.debts.find(function(d){return d.id===id;});
-    if(payDebt){
-      document.getElementById('modalCard').innerHTML = debtPaymentModalHtml(payDebt);
-      document.getElementById('modalOverlay').classList.add('open');
-      document.getElementById('f-debtpay-save').addEventListener('click', function(){
-        var amount = num(document.getElementById('f-debtpay-amount').value);
-        var sel = document.getElementById('f-debtpay-apply');
-        if(amount <= 0) return;
-        applyDebtPayment(payDebt, amount, sel ? sel.value : null);
-        closeModal();
-        save();
-      });
-      document.getElementById('f-debtpay-cancel').addEventListener('click', function(){ closeModal(); });
-      bindEnterToSave(document.getElementById('modalCard'), 'f-debtpay-save', null, true);
-    }
+    if(payDebt) openDebtPaySheet(payDebt);
   }
   else if(act === 'del-debt'){
-    if(confirm('Delete this debt?')){
+    askDelete('DEBT', named(DATA.debts, id), function(){
       DATA.debts = DATA.debts.filter(function(d){return d.id!==id;});
       DATA.bills.forEach(function(b){ if(b.linkedDebtId === id) b.linkedDebtId = null; });
-      save();
-    }
+    });
   }
   else if(act === 'rank-up' || act === 'rank-down'){
     var sorted = trackedDebts().sort(function(a,b){ return num(a.priorityRank)-num(b.priorityRank); });
@@ -1954,79 +2048,6 @@ document.body.addEventListener('click', function(e){
 });
 
 document.body.addEventListener('change', function(e){
-  if(e.target.dataset && e.target.dataset.act === 'paid'){
-    var bill = DATA.bills.find(function(b){return b.id===e.target.dataset.id;});
-    if(!bill) return;
-    if(!e.target.checked){
-      bill.paid = false;
-      delete bill.paidAmount;
-      save();
-      return;
-    }
-    pendingPaidCheckbox = e.target;
-    document.getElementById('modalCard').innerHTML = payBillModalHtml(bill);
-    document.getElementById('modalOverlay').classList.add('open');
-    var deductBtn = document.getElementById('f-paybill-deduct');
-    if(deductBtn){
-      deductBtn.addEventListener('click', function(){
-        var acct = DATA.accounts.find(function(a){ return a.id === document.getElementById('f-paybill-account').value; });
-        var paidAmount = num(document.getElementById('f-paybill-amount').value);
-        if(acct) acct.balance = num(acct.balance) - paidAmount;
-        applyBillPaymentToDebt(bill);
-        bill.paid = true;
-        settleLaggingRecurring(bill);
-        pendingPaidCheckbox = null;
-        closeModal();
-        save();
-        maybeOfferStartNextMonth();
-      });
-    }
-    document.getElementById('f-paybill-skip').addEventListener('click', function(){
-      applyBillPaymentToDebt(bill);
-      bill.paid = true;
-      settleLaggingRecurring(bill);
-      pendingPaidCheckbox = null;
-      closeModal();
-      save();
-      maybeOfferStartNextMonth();
-    });
-    document.getElementById('f-paybill-cancel').addEventListener('click', function(){
-      closeModal();
-    });
-  }
-  if(e.target.dataset && e.target.dataset.act === 'received'){
-    var income = DATA.income.find(function(i){return i.id===e.target.dataset.id;});
-    if(!income) return;
-    if(!e.target.checked){
-      income.received = false;
-      save();
-      return;
-    }
-    pendingReceivedCheckbox = e.target;
-    document.getElementById('modalCard').innerHTML = incomeReceivedModalHtml(income);
-    document.getElementById('modalOverlay').classList.add('open');
-    var addBtn = document.getElementById('f-increcv-add');
-    if(addBtn){
-      addBtn.addEventListener('click', function(){
-        var acct = DATA.accounts.find(function(a){ return a.id === document.getElementById('f-increcv-account').value; });
-        var addAmount = num(document.getElementById('f-increcv-amount').value);
-        if(acct) acct.balance = num(acct.balance) + addAmount;
-        income.received = true;
-        pendingReceivedCheckbox = null;
-        closeModal();
-        save();
-      });
-    }
-    document.getElementById('f-increcv-skip').addEventListener('click', function(){
-      income.received = true;
-      pendingReceivedCheckbox = null;
-      closeModal();
-      save();
-    });
-    document.getElementById('f-increcv-cancel').addEventListener('click', function(){
-      closeModal();
-    });
-  }
   if(e.target.classList && e.target.classList.contains('f-debt-promo')){
     var row = e.target.closest('.promo-row');
     var hasPromo = e.target.value !== 'none';
@@ -2051,7 +2072,7 @@ var menuBtn = document.getElementById('menuBtn');
 var menuDropdown = document.getElementById('menuDropdown');
 menuBtn.addEventListener('click', function(e){
   e.stopPropagation();
-  menuDropdown.classList.toggle('open');
+  menuBtn.setAttribute('aria-expanded', String(menuDropdown.classList.toggle('open')));
 });
 document.body.addEventListener('click', function(e){
   if(menuDropdown.classList.contains('open') && !menuDropdown.contains(e.target) && e.target !== menuBtn){
@@ -2079,7 +2100,7 @@ document.getElementById('btnExportMonthly').addEventListener('click', function()
   menuDropdown.classList.remove('open');
   var hasAny = DATA.paymentHistory.some(function(rec){ return rec.entries.length || (rec.incomeEntries||[]).length; });
   if(!hasAny){
-    alert('No payment history yet. A record is created each time you tap "start next month" with paid bills or received income on the books.');
+    tell('NO PAYMENT HISTORY YET', 'A record is made each time you press START NEXT MONTH with paid bills or income that came in on the books.');
     return;
   }
   var rows = [['Month Closed','Kind','Name','Type / Confidence','Amount','Pay Mode','Due / Expected Date','Recurrence','Bank','Autopay']];
@@ -2097,8 +2118,7 @@ document.getElementById('btnExportMonthly').addEventListener('click', function()
 
 document.getElementById('btnAppData').addEventListener('click', function(){
   menuDropdown.classList.remove('open');
-  document.getElementById('modalCard').innerHTML = appDataModalHtml();
-  document.getElementById('modalOverlay').classList.add('open');
+  openSheet(appDataModalHtml());
   document.getElementById('f-appdata-export').addEventListener('click', function(){
     var stamp = isoDate(todayMid());
     downloadFile('runway-backup-' + stamp + '.json', JSON.stringify(DATA, null, 2), 'application/json');
@@ -2125,15 +2145,14 @@ function applyBillPaymentToDebt(bill){
   if(applied > 0) bill.paidAmount = amount;
 }
 
-function payBillModalHtml(bill){
-  var amount = billAmount(bill);
+function payBillModalHtml(bill, amount){
   var hasAccounts = DATA.accounts.length > 0;
   var debt = debtForBill(bill);
   var bankOptionsHtml = DATA.accounts.map(function(a){
     return '<option value="'+a.id+'" '+(bill.bankAccountId===a.id?'selected':'')+'>'+escapeHtml(a.name)+'</option>';
   }).join('');
   return '<div class="form">' +
-    '<div class="section-title" style="margin-top:0;">MARK AS PAID</div>' +
+    '<div class="section-title">MARK AS PAID</div>' +
     '<p class="hint">Deduct a payment for &ldquo;' + escapeHtml(bill.name) + '&rdquo; from Cash on Hand?' +
       (debt ? ' This bill is tracked as debt, so the payment also comes off its balance whichever button you pick.' : '') + '</p>' +
     ((hasAccounts || debt)
@@ -2144,8 +2163,8 @@ function payBillModalHtml(bill){
       : '<p class="hint">Add an account on the Runway screen to deduct payments.</p>') +
     (debt ? applyToOptionsHtml(debt, 'f-paybill-apply') : '') +
     '<div class="form-actions" style="flex-direction:column;">' +
-      (hasAccounts ? '<button class="btn" id="f-paybill-deduct" type="button">Deduct &amp; mark paid</button>' : '') +
-      '<button class="btn secondary" id="f-paybill-skip" type="button">Just mark paid</button>' +
+      (hasAccounts ? '<button class="btn" id="f-paybill-deduct" type="button">Take it from this account</button>' : '') +
+      '<button class="btn secondary" id="f-paybill-skip" type="button">Only mark it paid</button>' +
       '<button class="btn secondary" id="f-paybill-cancel" type="button">Cancel</button>' +
     '</div>' +
   '</div>';
@@ -2153,7 +2172,7 @@ function payBillModalHtml(bill){
 
 function appDataModalHtml(){
   return '<div class="form">' +
-    '<div class="section-title" style="margin-top:0;">IMPORT / EXPORT APP DATA</div>' +
+    '<div class="section-title">IMPORT / EXPORT APP DATA</div>' +
     '<p class="hint">Export downloads a full backup of everything in the app. Import replaces everything currently in the app with a backup file you pick.</p>' +
     '<div class="form-actions" style="flex-direction:column;">' +
       '<button class="btn" id="f-appdata-export" type="button">Export data</button>' +
@@ -2184,13 +2203,15 @@ document.getElementById('importFile').addEventListener('change', function(e){
   var reader = new FileReader();
   reader.onload = function(){
     Promise.resolve().then(function(){ return window.MoveView.bringIn(reader.result); }).then(function(got){
-      alert(got.move
-        ? (got.github
+      if(got.move){
+        tell('YOU HAVE MOVED IN', got.github
           ? 'Your numbers are here. The move file holds them and your GitHub key, so delete it from Files now.'
-          : 'Your numbers are here. The move file holds them, so delete it from Files now.')
-        : 'Import complete.');
+          : 'Your numbers are here. The move file holds them, so delete it from Files now.');
+      } else {
+        tell('BROUGHT IN', 'Everything in the app now comes from that file.');
+      }
     }, function(err){
-      alert((err && err.message) || 'That file could not be read as Let the King See data.');
+      tell('THAT FILE DIDN’T WORK', (err && err.message) || 'That file could not be read as Let the King See data.');
     });
   };
   reader.readAsText(file);
@@ -2297,13 +2318,13 @@ function startNextMonth(){
 }
 
 document.getElementById('btnReset').addEventListener('click', function(){
-  if(!confirm('Start next month: paid monthly bills roll their due date forward one month, paid bills that repeat every 3 months, 6 months or yearly roll forward by that much, and all unmark as paid. Unpaid recurring bills that are due this month (or earlier) roll forward too: the unpaid one stays visible as a "previous month" item at its current due date, and the recurring bill moves to the new month\'s date as a separate item. One-time bills are left as-is. Received income is cleared out; income still pending is left as-is. Everything currently marked paid or received is recorded to your payment history.')) return;
-  startNextMonth();
+  ask({ title:'START NEXT MONTH?', yes:'Start next month', no:'Not yet',
+    text:'Paid bills that repeat move to their next date and go back to unpaid. Unpaid ones that repeat and were due this month or earlier move on too, and what is still owed stays in the list at its old date. One-time bills stay as they are. Income that came in is cleared, income still coming stays. Everything marked paid or come in is kept in your payment history.' }, startNextMonth);
 });
 
 function maybeOfferStartNextMonth(){
   if(DATA.bills.length && DATA.bills.every(function(b){ return b.paid; })){
-    if(confirm('That was the last pending bill, everything is now marked paid. Start next month now?')) startNextMonth();
+    ask({ title:'EVERYTHING IS PAID', text:'That was the last bill to pay. Start next month now?', yes:'Start next month', no:'Not yet' }, startNextMonth);
   }
 }
 
@@ -2314,18 +2335,16 @@ function billsDueThisWeek(){
 }
 
 function weeklyBillsPopupHtml(bills){
-  var rows = bills.length ? bills.map(function(b){
-    var d = daysUntil(b.dueDate);
-    var when = d < 0 ? 'overdue' : (d === 0 ? 'due today' : 'due in ' + d + ' day' + (d===1?'':'s'));
-    var paidBadge = b.paid ? ' <span class="badge received">PAID</span>' : '';
-    return '<div class="item">' +
-      '<div class="item-top"><span class="item-name">' + escapeHtml(b.name) + '</span><span class="item-amt">' + fmt(billAmount(b)) + '</span></div>' +
-      '<div class="item-sub">' + when + ', ' + fmtDate(b.dueDate) + paidBadge + '</div>' +
+  var rows = bills.length ? '<div class="sheet-rows">' + bills.map(function(b){
+    return '<div class="rowline flat' + (b.paid ? ' item done' : '') + '">' +
+      '<span class="tick' + (b.paid ? ' done' : '') + '"></span>' +
+      '<div class="words"><div class="t">' + escapeHtml(b.name) + '</div><div class="d">' + LookWords.dueLine(b.dueDate, todayMid(), b.paid) + '</div></div>' +
+      '<div class="amt">' + fmt(billAmount(b)) + '</div>' +
     '</div>';
-  }).join('') : '<p class="hint">Nothing due in the next 7 days.</p>';
+  }).join('') + '</div>' : '<p class="hint">Nothing due in the next 7 days.</p>';
   return '<div class="form">' +
-    '<div class="section-title" style="margin-top:0;">BILLS DUE THIS WEEK</div>' +
-    '<div class="list">' + rows + '</div>' +
+    '<div class="section-title">BILLS DUE THIS WEEK</div>' +
+    rows +
     '<div class="form-actions"><button class="btn" id="f-weeklypopup-close" type="button">Got it</button></div>' +
   '</div>';
 }
@@ -2336,8 +2355,7 @@ function maybeShowWeeklyBillsPopup(){
   DATA.lastWeeklyPopupWeek = weekKey;
   persist();
   var due = billsDueThisWeek();
-  document.getElementById('modalCard').innerHTML = weeklyBillsPopupHtml(due);
-  document.getElementById('modalOverlay').classList.add('open');
+  openSheet(weeklyBillsPopupHtml(due));
   document.getElementById('f-weeklypopup-close').addEventListener('click', closeModal);
 }
 
@@ -2378,11 +2396,11 @@ function debtCatchUpModalHtml(rows){
     byDebt[r.debtId].push(r);
   });
   var html = '<div class="form">' +
-    '<div class="section-title" style="margin-top:0;">CATCH UP DEBT PAYMENTS</div>' +
+    '<div class="section-title">CATCH UP DEBT PAYMENTS</div>' +
     '<p class="hint">One-time check. These payments are in your log for bills tracked as debt, but never came off the balances. The log holds what each bill was <em>set</em> to pay, not always what you paid, fix any amount, or put 0 for one that&rsquo;s already counted, then apply.</p>';
   order.forEach(function(id){
     var d = DATA.debts.find(function(x){ return x.id === id; });
-    html += '<div style="font-weight:bold; margin-top:12px;">' + escapeHtml(d.name) + ', ' + fmt(d.balance) + ' owed</div>';
+    html += '<div class="sheet-sub">' + escapeHtml(d.name) + ', ' + fmt(d.balance) + ' owed</div>';
     byDebt[id].forEach(function(r){
       html += '<div class="form-row"><label>' + (r.when ? fmtDate(r.when) : 'Earlier') + ' &middot; ' + r.label + '</label>' +
         '<input type="number" step="0.01" class="f-catchup-amt" data-i="'+r.i+'" value="'+r.amount+'">' +
@@ -2402,8 +2420,7 @@ function maybeShowDebtCatchUp(){
   if(DATA.debtCatchUpDone) return false;
   var rows = debtCatchUpRows();
   if(!rows.length){ DATA.debtCatchUpDone = true; persist(); return false; }
-  document.getElementById('modalCard').innerHTML = debtCatchUpModalHtml(rows);
-  document.getElementById('modalOverlay').classList.add('open');
+  openSheet(debtCatchUpModalHtml(rows));
   document.getElementById('f-catchup-skip').addEventListener('click', function(){
     DATA.debtCatchUpDone = true;
     persist();
@@ -2432,7 +2449,7 @@ function maybeShowDebtCatchUp(){
     DATA.debtCatchUpDone = true;
     save();
     document.getElementById('modalCard').innerHTML = '<div class="form">' +
-      '<div class="section-title" style="margin-top:0;">DONE</div>' +
+      '<div class="section-title">DONE</div>' +
       '<p class="hint">' + (count ? count + ' payment' + (count === 1 ? '' : 's') + ' (' + fmt(total) + ') taken off your debts. Check the Priority tab.' : 'Nothing to apply, no changes made.') + '</p>' +
       '<div class="form-actions" style="flex-direction:column;">' +
         '<button class="btn" id="f-catchup-ok" type="button">Looks right</button>' +
@@ -2474,7 +2491,17 @@ document.getElementById('btnCrew').addEventListener('click', function(){ window.
 
 /* ============ INIT ============ */
 renderAll();
-fitHeaderTitle();
+/* On a phone the keyboard covers the bottom of the window: the computer stops at the keyboard and its chin goes. */
+if(window.visualViewport){
+  var fitWindow = function(){
+    var tall = window.visualViewport.height;
+    document.documentElement.style.setProperty('--tall', tall + 'px');
+    document.body.classList.toggle('typing', window.innerHeight - tall > 120);
+    fitNumbers();
+  };
+  window.visualViewport.addEventListener('resize', fitWindow);
+  fitWindow();
+}
 if(window.MoveView.isOld()){
   // The old, shared address: only the move screen. The crew's entries still come in
   // where logging was already on, so nothing waiting is lost before the move file.

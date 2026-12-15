@@ -171,14 +171,16 @@ test('wiping before the file is saved warns and offers the save first; Not yet g
 test('picking a move file with no key says nothing about a key', { timeout: 60000 }, async () => {
   const gh = fakeGitHub();
   const fresh = await open(gh, { url: NEW + 'index.html', newHome: NEW, sample: false });
+  // What the app says comes up in a sheet inside its screen, never the browser's own box.
   const said = [];
-  fresh.w.alert = (t) => said.push(t);
+  fresh.w.alert = (t) => said.push('alert: ' + t);
+  const told = () => { const t = fresh.d.querySelector('#f-tell-text'); if (t && !said.length) said.push(t.textContent); return said.length; };
   const text = fresh.w.MoveRules.makeMoveFile({ accounts: [{ id: 'a', name: 'Savings', balance: 5 }] }, null, '2026-12-14');
   const input = fresh.d.getElementById('importFile');
   Object.defineProperty(input, 'files', { value: [new fresh.w.File([text], 'move.json', { type: 'application/json' })], configurable: true });
   input.dispatchEvent(new fresh.w.Event('change'));
-  await until(() => said.length);
-  assert.match(said[0], /Your numbers are here/);
+  await until(told);
+  assert.match(said[0], /^Your numbers are here/);
   assert.doesNotMatch(said[0], /GitHub key/);
   assert.equal(data(fresh.w).accounts[0].name, 'Savings');
   fresh.close();

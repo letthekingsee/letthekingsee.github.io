@@ -1,0 +1,120 @@
+/* Sheets and pop-ups, inside the computer's screen like everything else (look.css is the computer, look-parts.css the
+   rows and buttons): add and change forms, the questions the app asks, the weekly bills list, the crew's line, note
+   and sheets, MOVING IN?, and the old address's move screen. */
+
+/* ---------- a sheet: a white pane with an ink edge and one hard flat shadow, over the dimmed screen ---------- */
+.modal-overlay {
+  display: none; position: absolute; inset: 0; z-index: 20; align-items: center; justify-content: center; padding: 12px 16px 16px 12px;
+  background: rgba(49, 61, 69, .5); overscroll-behavior: contain;
+}
+.modal-overlay.open { display: flex; }
+.modal-card {
+  width: 100%; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: 16px 16px 0; background: #fff; border: 1.5px solid var(--ink); border-radius: 4px; box-shadow: var(--flat);
+  scrollbar-width: thin; scrollbar-color: var(--faint) transparent;
+}
+.section-title {
+  display: block; margin: 0 0 12px; padding: 0 0 10px; border-bottom: 1.5px solid var(--ink);
+  font: 800 13px/1.3 var(--ui); letter-spacing: .2em; text-transform: uppercase; color: var(--ink);
+}
+.form .section-title:not(:first-child) { margin-top: 18px; }
+.form .section-title.sub { border-bottom: 1px solid var(--faint); font-size: 11.5px; color: var(--dim); letter-spacing: .18em; }
+.hint { font-size: 14px; line-height: 1.45; color: var(--dim); padding: 0 0 12px; }
+.hint:empty { display: none; }
+.hint strong { color: var(--ink); }
+.sheet-text { font-size: 15.5px; line-height: 1.45; padding: 0 0 14px; }
+.muted { color: var(--dim); }
+
+/* ---------- fields ---------- */
+.form-row { margin-bottom: 14px; }
+.form-row label { display: block; margin-bottom: 6px; font: 700 11.5px/1.4 var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--dim); }
+.form-row input:not([type=checkbox]), .form-row select {
+  width: 100%; min-height: 48px; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 4px; background: var(--page);
+  -webkit-appearance: none; appearance: none; font: 500 16px var(--ui); color: var(--ink);
+}
+.form-row select {
+  padding-right: 36px; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' fill='none' stroke='%23313D45' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px;
+}
+.form-row input:focus, .form-row select:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+/* a tick box drawn in the look's own parts: an ink square, green with a tick when it's on */
+.form-row input[type=checkbox] {
+  -webkit-appearance: none; appearance: none; flex: none; width: 22px; min-width: 22px; height: 22px; margin: 0 10px 0 0; padding: 0;
+  border: 1.5px solid var(--ink); border-radius: 4px; background: var(--page) center / 16px 16px no-repeat;
+}
+.form-row input[type=checkbox]:checked {
+  background-color: var(--green);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' fill='none' stroke='%23E4F5E9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11.5l4 4 8-9'/%3E%3C/svg%3E");
+}
+.form-row input[type=checkbox]:disabled { opacity: .5; }
+/* no browser arrows on a number, and the date's calendar mark in ink, not black */
+.form-row input[type=number] { -moz-appearance: textfield; }
+.form-row input[type=number]::-webkit-inner-spin-button, .form-row input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.form-row input[type=date]::-webkit-calendar-picker-indicator { filter: invert(22%) sepia(14%) saturate(700%) hue-rotate(160deg); }
+.form-row label:has(input[type=checkbox]) {
+  display: flex; align-items: center; min-height: 44px; margin: 0; text-transform: none; letter-spacing: 0; font: 500 15.5px/1.3 var(--ui); color: var(--ink);
+}
+.form-row .hint { padding: 6px 0 0; }
+.form-row .fixed { padding: 4px 0; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.form-actions {
+  position: sticky; bottom: 0; display: flex; gap: 6px; margin: 4px -16px 0; padding: 12px 16px 16px; background: #fff; border-top: 1px solid var(--faint);
+}
+.form-actions .btn { flex: 1; }
+.form-actions[style*="column"] .btn { flex: none; width: 100%; }
+.sheet-rows { margin: 0 -16px 12px; }
+.sheet-rows .rowline.flat { border-top: 1px solid var(--faint); }
+.sheet-rows .rowline.flat:first-child { border-top: 0; }
+.sheet-sub { margin: 12px 0 8px; font-weight: 700; }
+
+/* ---------- promos on a debt ---------- */
+.promo-row { margin-bottom: 12px; padding: 4px 12px 12px; border: 1px solid var(--dim); border-radius: 4px; }
+.promo-row-header { display: flex; align-items: center; gap: 8px; }
+.promo-title-input { flex: 1; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; font: 700 12px var(--ui); letter-spacing: .14em; }
+.promo-title-input::placeholder { color: var(--dim); }
+.promo-title-input:focus { outline: none; }
+.promo-collapse-btn { flex: none; width: 44px; height: 44px; margin-right: -8px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+.promo-collapse-btn .ic { width: 16px; height: 16px; }
+.promo-collapse-btn[aria-expanded="true"] .ic { transform: rotate(180deg); }
+.promo-row-summary { font-size: 14px; color: var(--dim); }
+.promo-row-body { padding-top: 8px; }
+.promo-row-body.collapsed { display: none; }
+
+/* ---------- the crew's line on Income, their note, and a payment waiting for its account ---------- */
+.crew-status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 50px; padding: 8px 16px; border-bottom: 1px solid var(--faint); font-size: 15px; line-height: 1.35; }
+.crew-status:empty { display: none; }
+.crew-text { flex: 1; min-width: 150px; }
+.crew-light { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--faint); box-shadow: 0 0 0 1.5px var(--ink); }
+.crew-status.on .crew-light { background: var(--lamp); }
+.crew-status.on::after { content: 'ON'; font-size: 11.5px; font-weight: 700; letter-spacing: .14em; }
+.crew-status.trouble { background: var(--tang-pale); }
+.crew-status.trouble .crew-light { background: var(--tang); }
+.crew-note {
+  position: absolute; z-index: 15; left: 12px; right: 14px; top: 102px; padding: 10px 14px; border: 1.5px solid var(--ink); border-radius: 4px;
+  background: var(--green); color: var(--hi); font: 600 14px/1.4 var(--ui); box-shadow: var(--flat);
+  opacity: 0; transform: translateY(-6px); pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+}
+.crew-note.show { opacity: 1; transform: none; }
+.crew-account { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 16px 14px 52px; font-size: 14px; line-height: 1.4; }
+.crew-account span { flex: 1 1 150px; }
+.crew-hint { color: var(--danger); }
+.crew-devices { list-style: none; margin: 0 0 12px; padding: 0; border: 1px solid var(--dim); border-radius: 4px; }
+.crew-devices li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; font-size: 14px; line-height: 1.4; }
+.crew-devices li + li { border-top: 1px solid var(--faint); }
+.crew-devices .btn { flex: none; }
+
+/* ---------- MOVING IN? on an empty app at the new address ---------- */
+.move-in { margin: 14px 14px 4px 12px; padding: 14px 16px 16px; background: #fff; border: 1.5px solid var(--ink); border-radius: 4px; box-shadow: var(--flat); }
+.move-in .btn { width: 100%; }
+
+/* ---------- the old address's move screen (lib/move-view.js): all there is to see there ---------- */
+.move-screen { position: fixed; inset: 0; z-index: 400; overflow-y: auto; background: var(--page);
+  padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 24px); }
+.move-card { max-width: 520px; margin: 0 auto; background: #fff; border: 1.5px solid var(--ink); border-radius: 4px; padding: 20px; box-shadow: var(--flat); }
+.move-card p { margin: 0 0 14px; line-height: 1.45; }
+.move-link { color: var(--ink); font-weight: 700; white-space: nowrap; }
+.move-steps { margin: 0; padding-left: 22px; }
+.move-steps li { margin: 0 0 18px; line-height: 1.45; }
+.move-steps .btn { display: flex; width: 100%; margin-top: 10px; }
+.move-card .form-actions { position: static; margin: 0; padding: 0; border: 0; background: none; }
+.move-done { display: inline-block; margin-top: 8px; font-weight: 700; color: var(--green); }
