@@ -736,7 +736,7 @@ function rowHtml(o){
               : '<div class="row">' + head + '</div>') +
       (o.side || '') +
     '</div>' + (o.below || '') +
-    (isOpen ? '<div class="acts' + (lead ? '' : ' plain') + '">' + o.open() + '</div>' : '') +
+    (isOpen ? '<div class="acts' + (o.num ? ' numbered' : (lead ? '' : ' plain')) + '">' + o.open() + '</div>' : '') +
   '</div>';
 }
 
@@ -1018,9 +1018,9 @@ function debtRowHtml(d, globalIdx, groupIdx, groupLen){
     dim = (isBomb ? 'Deferred interest' : '0%') + (dl ? ' until ' + fmtDate(dl) : ', no deadline set. Add one.') +
       (dDays !== null && dDays < 150 ? ', ' + Math.max(dDays, 0) + (dDays === 1 ? ' day left' : ' days left') : '');
     var named = (ending.length === 1 && promo.name) ? ' (' + escapeHtml(promo.name) + ')' : '';
-    lines.push(fmt(promosAmount(ending)) + ' of it is the promo ending' + named + '.');
-    lines.push(firstUp(ending.length > 1 ? costOfEndingText(ending) : costOfMissingText(promo)));
-    lines.push(firstUp(monthlyToClearText(ending)));
+    // One dim line under the open row: what is ending, what a miss costs, what clears it in time.
+    lines.push([fmt(promosAmount(ending)) + ' of it is the promo ending' + named, ending.length > 1 ? costOfEndingText(ending) : costOfMissingText(promo), monthlyToClearText(ending)]
+      .filter(Boolean).map(function(t){ return firstUp(t) + '.'; }).join(' '));
   } else {
     var apr = debtEffectiveApr(d);
     dim = apr > 0 ? (+num(apr).toFixed(2)) + '%' : 'Rate not set. Add it.';
@@ -1206,6 +1206,12 @@ function closeModal(){
   document.getElementById('modalOverlay').classList.remove('open');
   document.getElementById('modalCard').innerHTML = '';
 }
+/* On a computer, Esc puts a sheet or the options menu away, as its Cancel would. */
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'Escape') return;
+  if(document.getElementById('modalOverlay').classList.contains('open')) closeModal();
+  document.getElementById('menuDropdown').classList.remove('open');
+});
 
 function openAccountForm(existing){
   var container = document.getElementById('modalCard');

@@ -46,13 +46,13 @@ main > .screen > .info-box { padding: 4px 16px 12px; }
 .tick.done { background: var(--green); box-shadow: inset 0 0 0 3.5px var(--page); }
 .num { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; font-weight: 800; font-size: 13px; }
 .num.one { background: var(--mango); }
-.words { flex: 1; min-width: 0; display: block; }
+.words { flex: 1 1 45%; min-width: 45%; display: block; }
 .t { display: block; font-size: 17px; line-height: 1.25; font-weight: 500; overflow-wrap: break-word; }
 .d { display: block; font-size: 13.5px; line-height: 1.35; color: var(--dim); margin-top: 3px; }
-.amt { flex: none; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.amt { flex: 0 1 auto; min-width: 0; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
 .amt.under { display: block; margin-top: 6px; }
 .item.done .t, .item.done .amt, .item.off .t, .item.off .amt { color: var(--dim); }
-.t.huge { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.t.huge { font-size: clamp(18px, 6.6vw, 26px); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rowline.flat { align-items: center; gap: 12px; padding: 11px 16px; }
 
 /* one mark on a row */
@@ -66,6 +66,7 @@ main > .screen > .info-box { padding: 4px 16px 12px; }
 /* a row opened by a tap: one dim line, its actions in an even grid of two */
 .acts { padding: 0 16px 14px 52px; }
 .acts.plain { padding-left: 16px; }
+.acts.numbered { padding-left: 54px; }
 .acts .d { margin: 0 0 10px; }
 .acts .d + .d { margin-top: -6px; }
 .acts .btn { padding: 0 6px; }
@@ -74,7 +75,7 @@ main > .screen > .info-box { padding: 4px 16px 12px; }
 
 /* arrows to move a debt within its group */
 .chev { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 11px 16px 11px 0; }
-.chev button { width: 44px; height: 38px; padding: 0; border: 1.5px solid var(--ink); border-radius: 4px; background: none; display: grid; place-items: center; }
+.chev button { width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--ink); border-radius: 4px; background: none; display: grid; place-items: center; }
 .chev button:disabled { border-color: var(--faint); cursor: default; }
 .chev button:disabled .ic { stroke: var(--faint); }
 .chev button:not(:disabled):active { background: var(--tang-pale); }
@@ -92,7 +93,8 @@ main > .screen > .info-box { padding: 4px 16px 12px; }
 }
 .line.last { border-bottom: 1px solid var(--faint); }
 .line b { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.line > span { white-space: nowrap; }
+.line > span { flex: 1; min-width: 0; }
+.line > b { flex: none; }
 .days-select {
   min-height: 44px; margin: 0 0 0 2px; padding: 0 18px 0 2px; border: 0; border-radius: 0; background-color: transparent;
   -webkit-appearance: none; appearance: none; font: 500 15.5px var(--ui); color: var(--ink);
@@ -108,10 +110,10 @@ main > .screen > .info-box { padding: 4px 16px 12px; }
 .fold[aria-expanded="true"] .ic { transform: rotate(180deg); }
 .rows.collapsed { display: none; }
 .two { display: grid; grid-template-columns: 1fr 1fr; margin: 0 16px; }
-.two > button { padding: 4px 0 8px; border: 0; background: none; text-align: left; font: inherit; color: inherit; min-height: 44px; }
+.two > button { min-width: 0; padding: 4px 0 8px; border: 0; background: none; text-align: left; font: inherit; color: inherit; min-height: 44px; }
 .two > button + button { border-left: 1px solid var(--faint); padding-left: 14px; }
 .two .k { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .14em; color: var(--dim); line-height: 1.4; }
-.two .v { display: block; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 3px; }
+.two .v { display: block; font-size: clamp(14px, 5.4vw, 22px); white-space: nowrap; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 3px; }
 .pad { padding: 0 16px; }
 .pad.under { padding-top: 14px; border-top: 1px solid var(--faint); }
 

@@ -38,7 +38,20 @@
   background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px;
 }
 .form-row input:focus, .form-row select:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
-.form-row input[type=checkbox] { width: 22px; height: 22px; margin: 0 10px 0 0; flex: none; accent-color: var(--green); }
+/* a tick box drawn in the look's own parts: an ink square, green with a tick when it's on */
+.form-row input[type=checkbox] {
+  -webkit-appearance: none; appearance: none; flex: none; width: 22px; min-width: 22px; height: 22px; margin: 0 10px 0 0; padding: 0;
+  border: 1.5px solid var(--ink); border-radius: 4px; background: var(--page) center / 16px 16px no-repeat;
+}
+.form-row input[type=checkbox]:checked {
+  background-color: var(--green);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' fill='none' stroke='%23E4F5E9' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11.5l4 4 8-9'/%3E%3C/svg%3E");
+}
+.form-row input[type=checkbox]:disabled { opacity: .5; }
+/* no browser arrows on a number, and the date's calendar mark in ink, not black */
+.form-row input[type=number] { -moz-appearance: textfield; }
+.form-row input[type=number]::-webkit-inner-spin-button, .form-row input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.form-row input[type=date]::-webkit-calendar-picker-indicator { filter: invert(22%) sepia(14%) saturate(700%) hue-rotate(160deg); }
 .form-row label:has(input[type=checkbox]) {
   display: flex; align-items: center; min-height: 44px; margin: 0; text-transform: none; letter-spacing: 0; font: 500 15.5px/1.3 var(--ui); color: var(--ink);
 }
