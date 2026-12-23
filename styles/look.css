@@ -89,6 +89,11 @@ main {
 }
 .screen { display: none; }
 .screen.active { display: block; }
+/* A swipe slides the new screen in a little from the side it came from (ui/swipe.js). */
+.screen.swipe-in-next { animation: swipe-in-next 180ms ease-out; }
+.screen.swipe-in-back { animation: swipe-in-back 180ms ease-out; }
+@keyframes swipe-in-next { from { transform: translateX(28px); opacity: .4; } }
+@keyframes swipe-in-back { from { transform: translateX(-28px); opacity: .4; } }
 
 /* ---------- the foot of the screen: one quiet line per tab ---------- */
 .foot {

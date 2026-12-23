@@ -161,6 +161,7 @@
 <input type="file" id="importFile" accept="application/json,.json" style="display:none">
 
 <script src="ui/look-words.js"></script>
+<script src="ui/swipe.js"></script>
 <script src="lib/agent-entries.js"></script>
 <script src="lib/agent-crypto.js"></script>
 <script src="lib/agent-sync.js"></script>
@@ -1178,6 +1179,24 @@ document.querySelectorAll('#tabbar .tab').forEach(function(btn){
     renderAll();
     document.querySelector('main').scrollTop = 0;
   });
+});
+/* Swiping left or right on the page moves along the tabs (ui/swipe.js). Not while a sheet or the menu is open. */
+Swipe.attach(document.querySelector('main'), {
+  order: function(){ return Array.prototype.map.call(document.querySelectorAll('#tabbar .tab'), function(t){ return t.dataset.screen; }); },
+  current: function(){ var t = document.querySelector('#tabbar .tab.active'); return t ? t.dataset.screen : null; },
+  blocked: function(){
+    return document.getElementById('modalOverlay').classList.contains('open') ||
+      document.getElementById('menuDropdown').classList.contains('open');
+  },
+  go: function(name, dir){
+    var tab = document.querySelector('#tabbar .tab[data-screen="' + name + '"]');
+    if(!tab) return;
+    tab.click();
+    var screen = document.getElementById('screen-' + name);
+    screen.classList.remove('swipe-in-next', 'swipe-in-back');
+    void screen.offsetWidth;
+    screen.classList.add('swipe-in-' + dir);
+  }
 });
 window.addEventListener('resize', fitNumbers);
 
