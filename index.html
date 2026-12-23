@@ -83,6 +83,8 @@
       <button class="add first" id="addBillBtn" type="button"><svg class="ic" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 5v12M5 11h12"/></svg><span>Add a bill</span></button>
       <div class="lab near"><span>TO PAY</span><b id="count-bills-pending"></b></div>
       <div id="bills-pending" class="rows"></div>
+      <button class="fold collapse-toggle" data-target="bills-later" type="button" aria-expanded="false"><span>COMING UP<b id="count-bills-later"></b></span><svg class="ic" viewBox="0 0 22 22" aria-hidden="true"><path d="M6 9l5 5 5-5"/></svg></button>
+      <div id="bills-later" class="rows collapsed"></div>
       <button class="fold collapse-toggle" data-target="bills-paid" type="button" aria-expanded="false"><span>PAID<b id="count-bills-paid"></b></span><svg class="ic" viewBox="0 0 22 22" aria-hidden="true"><path d="M6 9l5 5 5-5"/></svg></button>
       <div id="bills-paid" class="rows collapsed"></div>
       <div class="pad under"><button class="btn secondary wide" id="btnReset" type="button">Start next month</button></div>
@@ -775,7 +777,7 @@ function onAPhone(){
 function footLines(screenName){
   var days = windowDays();
   if(screenName === 'bills'){
-    var toPay = DATA.bills.filter(function(b){ return !b.paid; }).length;
+    var toPay = DATA.bills.filter(billToPayNow).length;
     var paid = billsPaidSum(days);
     return [toPay + ' TO PAY', fmt(paid) + ' PAID OF ' + fmt(paid + billsDueSum(days))];
   }
@@ -930,14 +932,21 @@ function billRowHtml(b){
   });
 }
 
+/* To Pay holds what is due this month or earlier. A bill due in a later month waits in Coming Up until that month
+   starts. This only sorts the list: the forecasts (billsInWindow) still count it. */
+function billToPayNow(b){ return !b.paid && !LookWords.dueLater(b.dueDate, todayMid()); }
+
 function renderBills(){
   var byDate = function(a,b){ return daysUntil(a.dueDate) - daysUntil(b.dueDate); };
-  var pending = DATA.bills.filter(function(b){ return !b.paid; }).sort(byDate);
+  var pending = DATA.bills.filter(billToPayNow).sort(byDate);
+  var later = DATA.bills.filter(function(b){ return !b.paid && !billToPayNow(b); }).sort(byDate);
   var paid = DATA.bills.filter(function(b){ return b.paid; }).sort(byDate);
 
   document.getElementById('bills-pending').innerHTML = pending.map(billRowHtml).join('') || noneHtml('Nothing to pay.');
+  document.getElementById('bills-later').innerHTML = later.map(billRowHtml).join('') || noneHtml('Nothing coming up.');
   document.getElementById('bills-paid').innerHTML = paid.map(billRowHtml).join('') || noneHtml('Nothing paid yet.');
   document.getElementById('count-bills-pending').textContent = pending.length;
+  document.getElementById('count-bills-later').textContent = later.length;
   document.getElementById('count-bills-paid').textContent = paid.length;
 }
 
@@ -1129,6 +1138,14 @@ function renderAll(){
 }
 
 /* ============ FOLDS ============ */
+/* An app left open overnight draws itself again when he comes back to it, so a new month's bills show on the 1st. */
+var drawnDay = isoDate(todayMid());
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState !== 'visible' || drawnDay === isoDate(todayMid())) return;
+  drawnDay = isoDate(todayMid());
+  renderAll();
+});
+
 document.querySelectorAll('.collapse-toggle').forEach(function(el){
   el.addEventListener('click', function(){
     var collapsed = document.getElementById(el.dataset.target).classList.toggle('collapsed');
@@ -2293,10 +2310,10 @@ function startNextMonth(){
     if(!step) return;
     if(b.paid){ b.dueDate = addMonths(b.dueDate, step); b.paid = false; delete b.paidAmount; return; }
     if(!b.dueDate) return; // nothing to carry over without a date
-    // Every-3/6-months and yearly bills aren't due every month: one whose next
-    // occurrence is still in a later month isn't part of the month being closed,
-    // so it stays put instead of being carried over.
-    if(step > 1 && monthIndex(b.dueDate) > todayMid().getFullYear() * 12 + todayMid().getMonth()) return;
+    // A bill due in a later month (a yearly one, or a monthly one that already
+    // moved on) isn't part of the month being closed, so it stays put instead
+    // of being carried over.
+    if(LookWords.dueLater(b.dueDate, todayMid())) return;
     // Unpaid: every unpaid recurring bill leaves its current occurrence behind
     // and rolls on, whether or not the due date has passed yet. If it's months
     // overdue, keep going, one copy per missed occurrence, until the bill

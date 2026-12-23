@@ -33,6 +33,15 @@ test("a bill's one dim line", () => {
   assert.equal(W.dueLine(undefined, TODAY, true), 'Paid. No due date');
 });
 
+test('a bill waits for its month: later months only, never one with no date', () => {
+  assert.equal(W.dueLater('2026-12-31', TODAY), false);
+  assert.equal(W.dueLater('2026-11-30', TODAY), false);
+  assert.equal(W.dueLater('2027-01-01', TODAY), true);
+  assert.equal(W.dueLater('2027-11-19', TODAY), true);
+  assert.equal(W.dueLater('2027-01-01', new Date(2027, 0, 1)), false);
+  assert.equal(W.dueLater('', TODAY), false);
+});
+
 test("the floor's bar: the marker sits where the floor is between $0 and the leftover", () => {
   assert.deepEqual(W.floorBar(4355, 500, 298), { floorX: 35.2, overX: 299, above: true });
   assert.deepEqual(W.floorBar(500, 500, 298), { floorX: 299, overX: 299, above: true });

@@ -71,8 +71,11 @@ function lockForAll(keysText, payload) {
   return out;
 }
 
+const now = new Date();
+const TODAY = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 const SAMPLE = { accounts: [{ id: 'a1', name: 'Checking', balance: 2400 }], creditCards: [], debts: [], floatFloor: 500, billWindowDays: 30,
-  bills: [{ id: 'b1', name: 'Studio rent', type: 'bill', amountFull: 900, amountMin: 900, dueDate: '2099-01-05', payMode: 'full', recurrence: 'monthly', paid: false }],
+  bills: [{ id: 'b1', name: 'Studio rent', type: 'bill', amountFull: 900, amountMin: 900, dueDate: TODAY, payMode: 'full', recurrence: 'monthly', paid: false },
+    { id: 'b2', name: 'Yearly renewal', type: 'bill', amountFull: 168, amountMin: 168, dueDate: '2099-01-05', payMode: 'full', recurrence: 'yearly', paid: false }],
   income: [{ id: 'i1', name: 'Booking deposit', amount: 300, expectedDate: '2099-01-02', confidence: 'likely', recurrence: 'once', received: false }],
   priorityManualOverride: false, paymentHistory: [], lastWeeklyPopupWeek: '2099-W01', debtCatchUpDone: true };
 
@@ -169,6 +172,11 @@ try {
   await page.click('#f-paybill-cancel');
   await page.click('#bills-pending .item .row');
   check(await page.$('#bills-pending .item .acts') === null, 'tapping the row again closes it');
+  check(await page.$$eval('#bills-pending .item', (r) => r.length) === 1 && !(await page.isVisible('#bills-later')), "a bill due in a later month isn't in To Pay, and Coming Up starts shut");
+  await page.click('[data-target="bills-later"]');
+  await page.click('#bills-later .item .row');
+  check(/Yearly renewal/.test(await page.textContent('#bills-later')) && await page.isVisible('#bills-later .acts'), 'opening Coming Up shows it, with its actions');
+  await page.screenshot({ path: path.join(SHOTS, '5e-bills-coming-up.png') });
   await page.click('#addBillBtn');
   await page.waitForSelector('#f-bill-name');
   await page.screenshot({ path: path.join(SHOTS, '5d-bill-form.png') });

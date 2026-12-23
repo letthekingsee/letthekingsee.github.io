@@ -139,3 +139,29 @@ test('a key GitHub turns down shows what to do, in plain words', { timeout: 6000
   assert.ok(app.d.querySelector('#crewStatus [data-crew-setup]'), 'with a way to paste a new one');
   app.close();
 });
+
+test('bills wait in Coming Up until their month, and Start next month leaves them where they are', { timeout: 60000 }, async () => {
+  const t = new Date();
+  const month = (n) => { const d = new Date(t.getFullYear(), t.getMonth() + n, 15); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-15`; };
+  const bill = (id, name, dueDate, recurrence, paid = false) => ({ ...SAMPLE.bills[0], id, name, dueDate, recurrence, paid });
+  const bills = [bill('b1', 'Rent', month(0), 'monthly'), bill('b2', 'Internet', month(1), 'monthly'), bill('b3', 'Yearly renewal', month(11), 'yearly'),
+    bill('b4', 'Late', month(-1), 'once'), bill('b5', 'No date', '', 'once'), bill('b6', 'Phone', month(0), 'monthly', true)];
+  const app = await open(fakeGitHub(), { before: (w) => w.localStorage.setItem('runway_v1', JSON.stringify({ ...SAMPLE, bills })) });
+  const { d, w } = app;
+  const names = (sel) => [...d.querySelectorAll(`${sel} .item .t`)].map((x) => x.textContent.trim());
+  assert.deepEqual(names('#bills-pending'), ['Late', 'Rent', 'No date']);
+  assert.deepEqual(names('#bills-later'), ['Internet', 'Yearly renewal']);
+  assert.equal(d.querySelector('#count-bills-later').textContent, '2');
+  assert.ok(d.querySelector('#bills-later').classList.contains('collapsed'), 'shut to start');
+
+  click(d, '#btnReset');
+  await until(() => d.querySelector('#f-ask-yes'));
+  click(d, '#f-ask-yes');
+  await until(() => data(w).paymentHistory.length === 1);
+  const after = data(w).bills;
+  const due = (id) => after.find((b) => b.id === id).dueDate;
+  assert.deepEqual([due('b1'), due('b2'), due('b3'), due('b6')], [month(1), month(1), month(11), month(1)], 'later bills are not pushed on again');
+  assert.deepEqual(after.filter((b) => b.carriedOver).map((b) => [b.name, b.dueDate]), [['Rent', month(0)]], 'only what was owed this month leaves a copy');
+  assert.deepEqual(app.errors, []);
+  app.close();
+});
