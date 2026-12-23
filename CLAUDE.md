@@ -33,7 +33,9 @@ pictures in `docs/mockups/computer-2026-12-15/`: read them before changing anyth
   underlined buttons or glyph arrows: icons are thin line drawings (`.ic`).
 - Quiet rows (`rowHtml`): a ring, the name, one dim line, the amount, at most one mark. A tap opens the row's actions
   under it in a grid of two (`.acts`; never name a class `open` there: the menu and the sheet use it); a second tap or
-  another row closes it. Paid and Came in are folds, shut to start.
+  another row closes it. Coming up, Paid and Came in are folds, shut to
+  start. To Pay holds bills due this month or earlier; one due in a later month waits in Coming up until that month
+  starts (Starky, 2026-12-23), and the forecasts still count it.
 - The phone's edge: `html`, `body`, `theme-color` and the manifest are the case's beige, the window never scrolls, and
   the case runs under the notch and the home bar. On a computer the case fills the window and the screen stays one
   centred column, 520px at most; a wider layout isn't designed, so don't invent one.

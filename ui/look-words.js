@@ -49,6 +49,12 @@
     return 'Due ' + day + (soon ? ', ' + soon : '');
   }
 
+  /* Is a day in a later month than today's? No date is never later. */
+  function dueLater(dateStr, today) {
+    var d = parse(dateStr);
+    return !!d && d.getFullYear() * 12 + d.getMonth() > today.getFullYear() * 12 + today.getMonth();
+  }
+
   /* Where things sit on the floor's bar, `width` wide from x = 1. The bar runs from $0 to whichever is more, the
      leftover or the floor; `above` says the leftover clears the floor. */
   function floorBar(leftover, floor, width) {
@@ -64,6 +70,6 @@
     return (v < 0 ? '-' : '') + '$' + String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
 
-  var api = { parse: parse, topDay: topDay, dayWords: dayWords, howSoon: howSoon, dueLine: dueLine, floorBar: floorBar, wholeDollars: wholeDollars };
+  var api = { parse: parse, topDay: topDay, dayWords: dayWords, howSoon: howSoon, dueLine: dueLine, dueLater: dueLater, floorBar: floorBar, wholeDollars: wholeDollars };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.LookWords = api;
 })(this);
