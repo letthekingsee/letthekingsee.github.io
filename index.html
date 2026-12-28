@@ -2336,9 +2336,11 @@ function recordMonthlyPayments(){
    silently lagging a month behind. The original keeps its id and any linked
    debt and moves on. */
 function carriedOverCopy(b){
-  return { id:uid(), name:b.name, type:b.type, amountFull:b.amountFull, amountMin:b.amountMin, dueDate:b.dueDate,
+  var copy = { id:uid(), name:b.name, type:b.type, amountFull:b.amountFull, amountMin:b.amountMin, dueDate:b.dueDate,
     payMode:b.payMode, customAmount:b.customAmount, recurrence:'once', paid:false, bankAccountId:b.bankAccountId,
     autopay:b.autopay, apr:null, linkedDebtId:null, carriedOver:true, fromBillId:b.id };
+  if(b.debtCleared === false) copy.debtCleared = false; // he said this bill is still due: don't ask again about its copy
+  return copy;
 }
 
 function monthIndex(dateStr){

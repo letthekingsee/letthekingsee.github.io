@@ -28,7 +28,7 @@ test('a debt added with no balance yet is not paid off, until it has had one', (
 test('unpaid copies from months before are settled, other bills are left alone', () => {
   const data = { debts: [{ id: 'd1', balance: 0 }], bills: [bill('b1', { linkedDebtId: 'd1' }),
     bill('old', { carriedOver: true }), bill('new', { carriedOver: true, fromBillId: 'b1', name: 'Renamed since' }),
-    bill('other', { carriedOver: true, fromBillId: 'b9' }), bill('same-name'), bill('paid', { carriedOver: true, paid: true })] };
+    bill('other', { carriedOver: true, fromBillId: 'b9' }), bill('rent', { name: 'Rent' }), bill('paid', { carriedOver: true, paid: true })] };
   sync(data);
   assert.deepEqual(data.bills.filter((b) => b.debtCleared).map((b) => b.id), ['old', 'new']);
   data.bills[1].debtCleared = false; // he says it is still owed
@@ -50,4 +50,12 @@ test('an unlinked bill that looks like a paid-off debt is asked about, never set
   sync(data);
   assert.ok(data.bills.every((b) => !billCleared(data, b)));
   assert.deepEqual(toAskAbout(data).map((b) => b.id), ['same', 'was']);
+});
+
+test('an old copy that may belong to another bill of the same name is asked about; so is a bill unticked as debt', () => {
+  const data = { debts: [{ id: 'd1', name: 'Sample card', balance: 0 }, { id: 'd2', name: 'Loan', balance: 0, trackedInPriority: false, linkedBillId: 'loan' }],
+    bills: [bill('b1', { linkedDebtId: 'd1' }), bill('twin'), bill('old', { carriedOver: true }), bill('loan', { name: 'Loan' })] };
+  sync(data);
+  assert.equal(data.bills[2].debtCleared, undefined);
+  assert.deepEqual(toAskAbout(data).map((b) => b.id), ['twin', 'old', 'loan']);
 });
