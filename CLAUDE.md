@@ -13,6 +13,7 @@ His money numbers live only in the browser's storage on each device (`localStora
   forms, the crew's parts): the computer look, below. Keep each file under 300 lines.
 - `ui/look-words.js`: the look's own words and sums (the day on the top, a row's dim date line, the floor's bar);
   pure, unit tested.
+- `lib/debt-done.js`: what happens when a debt reaches $0 (pure, unit tested), below.
 - `lib/agent-entries.js`: how a crew entry changes the money data (pure, unit tested).
 - `lib/agent-crypto.js`: the device key pair and opening a locked entry (WebCrypto).
 - `lib/agent-sync.js`: finding the GitHub key, sending the device's public key once, checking the inbox.
@@ -41,6 +42,14 @@ pictures in `docs/mockups/computer-2026-12-15/`: read them before changing anyth
   centred column, 520px at most; a wider layout isn't designed, so don't invent one.
 - `tests/e2e/look.mjs` takes pictures of every screen with mock-shaped sample numbers (`tests/e2e/mock-sample.mjs`)
   for comparing with the mock by eye.
+
+## A debt paid off (Starky, 2026-12-28)
+
+A debt whose balance reaches $0 leaves the order on Priority and rests in the PAID OFF fold, shut to start and there only
+when it holds something. Its bill stops being due: it rests under Paid ("Debt paid off. Nothing due"), no sum or forecast
+counts it, Start next month moves it on with no copy, and unpaid copies from months before are settled with it. Nothing
+is deleted: a balance put back brings both back. A debt added with no balance yet is not paid off (`paidOff: false`).
+NOT PAID on a bill puts what that payment took off its debt back (`debtUndo` on the bill, until the month rolls).
 
 ## Crew logging
 

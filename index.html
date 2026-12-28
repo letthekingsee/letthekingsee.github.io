@@ -114,6 +114,8 @@
       <button class="warning" id="priority-stale-notice" type="button" hidden>This order may be out of date: a deadline has moved since you last asked for one. Tap here to put it right.</button>
       <div class="warning" id="priority-triage-note" hidden></div>
       <div id="debts-list"></div>
+      <button class="fold collapse-toggle" id="debts-paid-fold" data-target="debts-paid" type="button" aria-expanded="false" hidden><span>PAID OFF<b id="count-debts-paid"></b></span><svg class="ic" viewBox="0 0 22 22" aria-hidden="true"><path d="M6 9l5 5 5-5"/></svg></button>
+      <div id="debts-paid" class="rows collapsed"></div>
       <div class="pad under"><button class="btn secondary wide" id="suggestOrderBtn" type="button">Suggest an order</button></div>
     </section>
 
@@ -161,6 +163,7 @@
 <input type="file" id="importFile" accept="application/json,.json" style="display:none">
 
 <script src="ui/look-words.js"></script>
+<script src="lib/debt-done.js"></script>
 <script src="lib/agent-entries.js"></script>
 <script src="lib/agent-crypto.js"></script>
 <script src="lib/agent-sync.js"></script>
@@ -227,12 +230,13 @@ function loadData(){
 var DATA = loadData();
 var startupChanged = clearExpiredPromos();
 if(reconcileDebtBalances()) startupChanged = true;
+if(DebtDone.sync(DATA)) startupChanged = true;
 if(startupChanged) persist();
 
 // Set once the old address has wiped itself (move-view.js): nothing is written there again.
 var WIPED = false;
 function persist(){ if(!WIPED) localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA)); }
-function save(){ clearExpiredPromos(); reconcileDebtBalances(); persist(); renderAll(); }
+function save(){ clearExpiredPromos(); reconcileDebtBalances(); DebtDone.sync(DATA); persist(); renderAll(); }
 
 /* ============ HELPERS ============ */
 function num(v){ var n = Number(v); return isFinite(n) ? n : 0; }
@@ -308,6 +312,14 @@ function billAmount(b){
   if(b.payMode === 'custom') return num(b.customAmount);
   return num(b.amountFull);
 }
+
+/* What a bill shows: what was really paid once it is paid (a paid-off card's own balance is $0 by then). */
+function billShownAmount(b){
+  return b.paid && b.paidAmount != null ? num(b.paidAmount) : billAmount(b);
+}
+/* Nothing is due on it: its debt is paid off. */
+function billCleared(b){ return DebtDone.billCleared(DATA, b); }
+function billDone(b){ return b.paid || billCleared(b); }
 
 function billPaidFromLabel(b){
   if(b.bankAccountId === 'cash') return 'Cash';
@@ -614,11 +626,12 @@ function withDate(item, field, date){
 
 function billsInWindow(days){
   var due = DATA.bills.filter(function(b){
-    if(b.paid) return false;
+    if(billDone(b)) return false;
     var d = daysUntil(b.dueDate);
     return d <= days;
   });
   DATA.bills.forEach(function(b){
+    if(billCleared(b)) return;
     upcomingDates(b.dueDate, b.recurrence, days).forEach(function(d){
       due.push(withDate(b, 'dueDate', d));
     });
@@ -636,7 +649,7 @@ function billsPaidInWindow(days){
   });
 }
 function billsPaidSum(days){
-  return billsPaidInWindow(days).reduce(function(s,b){ return s + billAmount(b); }, 0);
+  return billsPaidInWindow(days).reduce(function(s,b){ return s + billShownAmount(b); }, 0);
 }
 
 function acctWithdrawalsSum(acctId, days){
@@ -688,7 +701,7 @@ function verdictInfo(){
 }
 
 function billFloorFlag(bill){
-  if(bill.payMode !== 'full' || bill.paid) return null;
+  if(bill.payMode !== 'full' || billDone(bill)) return null;
   var floor = num(DATA.floatFloor);
   if(!floor) return null;
   var cl = confirmedLeftover();
@@ -763,7 +776,7 @@ function activeScreen(){
   return tab ? tab.dataset.screen : 'runway';
 }
 function lateBills(){
-  return DATA.bills.filter(function(b){ return !b.paid && daysUntil(b.dueDate) < 0; });
+  return DATA.bills.filter(function(b){ return !billDone(b) && daysUntil(b.dueDate) < 0; });
 }
 function setTabCount(id, n){
   var el = document.getElementById(id);
@@ -786,7 +799,7 @@ function footLines(screenName){
     return [coming + ' COMING', fmt(incomeSum(days, ['confirmed','likely','hopeful'])) + ' EXPECTED'];
   }
   if(screenName === 'priority'){
-    var n = trackedDebts().length;
+    var n = openDebts().length;
     return [n + (n === 1 ? ' DEBT' : ' DEBTS'), 'MINIMUMS FIRST'];
   }
   if(screenName === 'floor'){
@@ -916,12 +929,30 @@ function billDetailLine(b){
   return parts.join(' ');
 }
 
+/* A bill whose debt is paid off: it rests under Paid, and comes back when there is a balance again. */
+function clearedBillRowHtml(b){
+  if(b.carriedOver){
+    return rowHtml({
+      kind:'bill', id:b.id, cls:'done', tick:'done', name:escapeHtml(b.name), dim:'Left from a month before. Debt paid off', amt:'',
+      open: function(){ return openHtml(b.id, ['Settled when the debt was paid off.'], [['still-owed','Still owed'], ['del-bill','Delete']]); }
+    });
+  }
+  return rowHtml({
+    kind:'bill', id:b.id, cls:'done', tick:'done', name:escapeHtml(b.name), dim:'Debt paid off. Nothing due', amt:'',
+    open: function(){
+      return openHtml(b.id, ['If you owe on it again, press CHANGE and put in the new balance.'],
+        (b.debtCleared ? [['still-owed','Still owed']] : []).concat([['edit-bill','Change'], ['del-bill','Delete']]));
+    }
+  });
+}
+
 function billRowHtml(b){
+  if(!b.paid && billCleared(b)) return clearedBillRowHtml(b);
   var late = !b.paid && daysUntil(b.dueDate) < 0;
   return rowHtml({
     kind:'bill', id:b.id, cls:(b.paid ? 'done' : '') + (late ? ' overdue' : ''), tick:(b.paid ? 'done' : 'open'),
     name:escapeHtml(b.name), dim:LookWords.dueLine(b.dueDate, todayMid(), b.paid),
-    chip: late ? ['late', 'LATE'] : null, amt:fmt(billAmount(b)),
+    chip: late ? ['late', 'LATE'] : null, amt:fmt(billShownAmount(b)),
     open: function(){
       var buttons = b.paid ? [['unpay-bill','Not paid']]
         : (b.payMode === 'custom'
@@ -934,13 +965,13 @@ function billRowHtml(b){
 
 /* To Pay holds what is due this month or earlier. A bill due in a later month waits in Coming Up until that month
    starts. This only sorts the list: the forecasts (billsInWindow) still count it. */
-function billToPayNow(b){ return !b.paid && !LookWords.dueLater(b.dueDate, todayMid()); }
+function billToPayNow(b){ return !billDone(b) && !LookWords.dueLater(b.dueDate, todayMid()); }
 
 function renderBills(){
   var byDate = function(a,b){ return daysUntil(a.dueDate) - daysUntil(b.dueDate); };
   var pending = DATA.bills.filter(billToPayNow).sort(byDate);
-  var later = DATA.bills.filter(function(b){ return !b.paid && !billToPayNow(b); }).sort(byDate);
-  var paid = DATA.bills.filter(function(b){ return b.paid; }).sort(byDate);
+  var later = DATA.bills.filter(function(b){ return !billDone(b) && !billToPayNow(b); }).sort(byDate);
+  var paid = DATA.bills.filter(billDone).sort(byDate);
 
   document.getElementById('bills-pending').innerHTML = pending.map(billRowHtml).join('') || noneHtml('Nothing to pay.');
   document.getElementById('bills-later').innerHTML = later.map(billRowHtml).join('') || noneHtml('Nothing coming up.');
@@ -1008,8 +1039,11 @@ function trackedDebts(){
   return DATA.debts.filter(function(d){ return d.trackedInPriority !== false; });
 }
 
+/* The debts still owed. One paid off leaves the order and rests in the PAID OFF fold. */
+function openDebts(){ return trackedDebts().filter(function(d){ return d.paidOff !== true; }); }
+
 function priorityOrderIsStale(){
-  var tracked = trackedDebts();
+  var tracked = openDebts();
   var sorted = tracked.slice().sort(function(a,b){ return num(a.priorityRank) - num(b.priorityRank); });
   var suggested = computeSuggestedOrder(tracked);
   return sorted.length > 1 && sorted.some(function(d, i){ return d.id !== suggested[i].id; });
@@ -1046,6 +1080,17 @@ function debtRowHtml(d, globalIdx, groupIdx, groupLen){
       '</div>' : '',
     open: function(){
       return openHtml(d.id, lines, [['pay-debt','Record payment',true], ['edit-debt','Change'], ['del-debt','Delete']]);
+    }
+  });
+}
+
+function paidOffDebtRowHtml(d){
+  var hasBill = DATA.bills.some(function(b){ return b.linkedDebtId === d.id; });
+  return rowHtml({
+    kind:'debt', id:d.id, cls:'done', tick:'done', name:escapeHtml(d.name), dim:'Paid off', amt:'',
+    open: function(){
+      return openHtml(d.id, [hasBill ? 'If you owe on it again, put the new balance on its bill, under PAID in Bills.' : ''],
+        [['edit-debt','Change'], ['del-debt','Delete']]);
     }
   });
 }
@@ -1102,7 +1147,11 @@ function renderPriority(){
     persist();
   }
 
-  var sorted = trackedDebts().sort(function(a,b){ return num(a.priorityRank) - num(b.priorityRank); });
+  var sorted = openDebts().sort(function(a,b){ return num(a.priorityRank) - num(b.priorityRank); });
+  var paidOff = trackedDebts().filter(function(d){ return d.paidOff === true; });
+  document.getElementById('debts-paid-fold').hidden = !paidOff.length;
+  document.getElementById('count-debts-paid').textContent = paidOff.length;
+  document.getElementById('debts-paid').innerHTML = paidOff.map(paidOffDebtRowHtml).join('');
   document.getElementById('priority-stale-notice').hidden = !priorityOrderIsStale();
 
   var totalDebt = sorted.reduce(function(s,d){ return s + debtTotalBalance(d); }, 0);
@@ -1114,7 +1163,7 @@ function renderPriority(){
   renderPriorityTriageNote(groupA);
 
   if(!sorted.length){
-    list.innerHTML = noneHtml('No debts yet. They come from Bills: tick &ldquo;Also track as debt&rdquo; on a bill.');
+    list.innerHTML = noneHtml(paidOff.length ? 'Every debt is paid off.' : 'No debts yet. They come from Bills: tick &ldquo;Also track as debt&rdquo; on a bill.');
     return;
   }
 
@@ -1480,6 +1529,7 @@ function openBillForm(existing){
         existing.bankAccountId=bankAccountId; existing.autopay=autopay; existing.apr=apr;
         // A leftover copy the user turns into a recurring bill is a real bill now, not a reminder.
         if(recurrence !== 'once') delete existing.carriedOver;
+        if(full > 0) delete existing.debtCleared;
         bill = existing;
       } else {
         bill = { id:uid(), name:name, type:type, amountFull:full, amountMin:min, dueDate:due, payMode:mode, customAmount:customAmount, recurrence:recurrence, paid:paid, bankAccountId:bankAccountId, autopay:autopay, apr:apr, linkedDebtId:null };
@@ -1492,6 +1542,7 @@ function openBillForm(existing){
         } else {
           var maxRank = DATA.debts.reduce(function(m,x){ return Math.max(m, num(x.priorityRank)); }, 0);
           var newDebt = { id:uid(), name:name, priorityRank:maxRank+1, linkedBillId:bill.id, balance:full, apr:apr, promos:promos, trackedInPriority:true };
+          if(!full) newDebt.paidOff = false; // no balance typed yet, which isn't the same as paid off
           DATA.debts.push(newDebt);
           bill.linkedDebtId = newDebt.id;
         }
@@ -1499,6 +1550,7 @@ function openBillForm(existing){
       } else if(bill.linkedDebtId){
         var oldDebt = DATA.debts.find(function(d){ return d.id === bill.linkedDebtId; });
         if(oldDebt) oldDebt.trackedInPriority = false;
+        if(oldDebt && oldDebt.paidOff === true && !full) bill.debtCleared = true;
         bill.linkedDebtId = null;
       }
       settleLaggingRecurring(bill);
@@ -1770,7 +1822,7 @@ function openDebtForm(existing){
       existing.name = name; existing.apr = aprTop; existing.promos = promos;
     } else {
       var maxRank = DATA.debts.reduce(function(m,x){ return Math.max(m, num(x.priorityRank)); }, 0);
-      DATA.debts.push({ id:uid(), name:name, apr:aprTop, promos:promos, balance:0, priorityRank:maxRank+1 });
+      DATA.debts.push({ id:uid(), name:name, apr:aprTop, promos:promos, balance:0, priorityRank:maxRank+1, paidOff:false });
     }
     tryAutoSuggest();
     closeModal();
@@ -1882,7 +1934,7 @@ function computeSuggestedOrder(debts){
 }
 
 function applySuggestedOrder(){
-  var sorted = computeSuggestedOrder(trackedDebts());
+  var sorted = computeSuggestedOrder(openDebts());
   sorted.forEach(function(d, i){ d.priorityRank = i+1; });
 }
 
@@ -2024,7 +2076,11 @@ document.body.addEventListener('click', function(e){
   }
   else if(act === 'unpay-bill'){
     var paidBill = DATA.bills.find(function(b){return b.id===id;});
-    if(paidBill){ paidBill.paid = false; delete paidBill.paidAmount; save(); }
+    if(paidBill){ paidBill.paid = false; delete paidBill.paidAmount; undoBillPaymentToDebt(paidBill); save(); }
+  }
+  else if(act === 'still-owed'){
+    var clearedBill = DATA.bills.find(function(b){return b.id===id;});
+    if(clearedBill){ delete clearedBill.debtCleared; save(); }
   }
 
   else if(act === 'crew-to-account'){ AgentView.openAccountSheet(id); }
@@ -2046,12 +2102,16 @@ document.body.addEventListener('click', function(e){
   }
   else if(act === 'del-debt'){
     askDelete('DEBT', named(DATA.debts, id), function(){
+      DATA.bills.forEach(function(b){
+        if(b.linkedDebtId !== id) return;
+        if(billCleared(b)) b.debtCleared = true; // tidying away a paid-off debt doesn't make its bill due again
+        b.linkedDebtId = null;
+      });
       DATA.debts = DATA.debts.filter(function(d){return d.id!==id;});
-      DATA.bills.forEach(function(b){ if(b.linkedDebtId === id) b.linkedDebtId = null; });
     });
   }
   else if(act === 'rank-up' || act === 'rank-down'){
-    var sorted = trackedDebts().sort(function(a,b){ return num(a.priorityRank)-num(b.priorityRank); });
+    var sorted = openDebts().sort(function(a,b){ return num(a.priorityRank)-num(b.priorityRank); });
     var idx = sorted.findIndex(function(d){return d.id===id;});
     var swapIdx = act === 'rank-up' ? idx-1 : idx+1;
     if(swapIdx>=0 && swapIdx<sorted.length && isGroupA(sorted[idx]) === isGroupA(sorted[swapIdx])){
@@ -2158,8 +2218,23 @@ function applyBillPaymentToDebt(bill){
   var amount = amtEl ? num(amtEl.value) : 0;
   if(amount <= 0) return;
   var sel = document.getElementById('f-paybill-apply');
+  var before = { balance:d.balance, promos:JSON.parse(JSON.stringify(d.promos || [])) };
   var applied = applyDebtPayment(d, amount, sel ? sel.value : null);
-  if(applied > 0) bill.paidAmount = amount;
+  if(applied > 0){
+    bill.paidAmount = amount;
+    bill.debtUndo = { before:before, after:d.balance, applied:applied };
+  }
+}
+
+/* Not paid after all: what the payment took off the debt goes back on it, so a debt it paid off is owed again. */
+function undoBillPaymentToDebt(bill){
+  var undo = bill.debtUndo, d = debtForBill(bill);
+  delete bill.debtUndo;
+  if(!undo || !d) return;
+  if(d.balance === undo.after){ d.balance = undo.before.balance; d.promos = undo.before.promos; }
+  else d.balance = round2(num(d.balance) + undo.applied);
+  bill.amountFull = d.balance;
+  DATA.bills.forEach(function(b){ if(DebtDone.isLeftoverOf(b, bill)) delete b.debtCleared; });
 }
 
 function payBillModalHtml(bill, amount){
@@ -2210,6 +2285,7 @@ function replaceData(parsed){
   DATA = parsed;
   if(window.AgentSync){ AgentSync.forget(); AgentSync.tick(); }
   reconcileDebtBalances();
+  DebtDone.sync(DATA);
   persist();
   renderAll();
 }
@@ -2262,7 +2338,7 @@ function recordMonthlyPayments(){
 function carriedOverCopy(b){
   return { id:uid(), name:b.name, type:b.type, amountFull:b.amountFull, amountMin:b.amountMin, dueDate:b.dueDate,
     payMode:b.payMode, customAmount:b.customAmount, recurrence:'once', paid:false, bankAccountId:b.bankAccountId,
-    autopay:b.autopay, apr:null, linkedDebtId:null, carriedOver:true };
+    autopay:b.autopay, apr:null, linkedDebtId:null, carriedOver:true, fromBillId:b.id };
 }
 
 function monthIndex(dateStr){
@@ -2287,6 +2363,7 @@ function settleLaggingRecurring(b){
   settled.paid = true;
   if(b.paidAmount != null) settled.paidAmount = b.paidAmount;
   delete b.paidAmount;
+  delete b.debtUndo;
   var added = [settled];
   b.dueDate = addMonths(b.dueDate, step);
   var guard = 0;
@@ -2303,17 +2380,22 @@ function startNextMonth(){
   recordMonthlyPayments();
   // A leftover copy that got paid has now been recorded to history, it was
   // only ever a reminder of an unpaid occurrence, so it's done.
-  DATA.bills = DATA.bills.filter(function(b){ return !(b.carriedOver && b.paid); });
+  DATA.bills = DATA.bills.filter(function(b){ return !(b.carriedOver && billDone(b)); });
   var carried = [];
   DATA.bills.forEach(function(b){
     var step = recurrenceStep(b.recurrence);
     if(!step) return;
-    if(b.paid){ b.dueDate = addMonths(b.dueDate, step); b.paid = false; delete b.paidAmount; return; }
+    if(b.paid){ b.dueDate = addMonths(b.dueDate, step); b.paid = false; delete b.paidAmount; delete b.debtUndo; return; }
     if(!b.dueDate) return; // nothing to carry over without a date
     // A bill due in a later month (a yearly one, or a monthly one that already
     // moved on) isn't part of the month being closed, so it stays put instead
     // of being carried over.
     if(LookWords.dueLater(b.dueDate, todayMid())) return;
+    // Nothing was owed on a bill whose debt is paid off: it moves on and leaves no copy.
+    if(billCleared(b)){
+      do { b.dueDate = addMonths(b.dueDate, step); } while(daysUntil(b.dueDate) < 0);
+      return;
+    }
     // Unpaid: every unpaid recurring bill leaves its current occurrence behind
     // and rolls on, whether or not the due date has passed yet. If it's months
     // overdue, keep going, one copy per missed occurrence, until the bill
@@ -2340,14 +2422,14 @@ document.getElementById('btnReset').addEventListener('click', function(){
 });
 
 function maybeOfferStartNextMonth(){
-  if(DATA.bills.length && DATA.bills.every(function(b){ return b.paid; })){
+  if(DATA.bills.length && DATA.bills.every(billDone)){
     ask({ title:'EVERYTHING IS PAID', text:'That was the last bill to pay. Start next month now?', yes:'Start next month', no:'Not yet' }, startNextMonth);
   }
 }
 
 /* ============ WEEKLY BILLS-DUE POPUP ============ */
 function billsDueThisWeek(){
-  return DATA.bills.filter(function(b){ var d = daysUntil(b.dueDate); return d >= 0 && d <= 7; })
+  return DATA.bills.filter(function(b){ var d = daysUntil(b.dueDate); return d >= 0 && d <= 7 && (b.paid || !billCleared(b)); })
     .sort(function(a,b){ return daysUntil(a.dueDate) - daysUntil(b.dueDate); });
 }
 
@@ -2356,7 +2438,7 @@ function weeklyBillsPopupHtml(bills){
     return '<div class="rowline flat' + (b.paid ? ' item done' : '') + '">' +
       '<span class="tick' + (b.paid ? ' done' : '') + '"></span>' +
       '<div class="words"><div class="t">' + escapeHtml(b.name) + '</div><div class="d">' + LookWords.dueLine(b.dueDate, todayMid(), b.paid) + '</div></div>' +
-      '<div class="amt">' + fmt(billAmount(b)) + '</div>' +
+      '<div class="amt">' + fmt(billShownAmount(b)) + '</div>' +
     '</div>';
   }).join('') + '</div>' : '<p class="hint">Nothing due in the next 7 days.</p>';
   return '<div class="form">' +

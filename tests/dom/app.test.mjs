@@ -165,3 +165,82 @@ test('bills wait in Coming Up until their month, and Start next month leaves the
   assert.deepEqual(app.errors, []);
   app.close();
 });
+
+test('a paid-off debt is tucked away and its bill stops being due', { timeout: 60000 }, async () => {
+  const t = new Date();
+  const month = (n) => { const d = new Date(t.getFullYear(), t.getMonth() + n, 15); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-15`; };
+  const card = (id, name, more) => ({ ...SAMPLE.bills[0], id, name, type: 'creditCard', dueDate: month(0), amountFull: 200, amountMin: 35, payMode: 'min', ...more });
+  const debt = (id, name, balance, rank) => ({ id, name, balance, apr: 20, promos: [], priorityRank: rank, trackedInPriority: true });
+  const sample = { ...SAMPLE,
+    bills: [card('b1', 'Paid card', { linkedDebtId: 'd1', amountFull: 0 }), card('c1', 'Paid card', { carriedOver: true, recurrence: 'once', dueDate: month(-1) }),
+      card('b2', 'Open card', { linkedDebtId: 'd2' })],
+    debts: [debt('d1', 'Paid card', 0, 1), debt('d2', 'Open card', 200, 2)] };
+  const app = await open(fakeGitHub(), { before: (w) => w.localStorage.setItem('runway_v1', JSON.stringify(sample)) });
+  const { d, w } = app;
+  const names = (sel) => [...d.querySelectorAll(`${sel} .item .t`)].map((x) => x.textContent.trim());
+
+  // Already at $0 when the app opens, the way his was.
+  assert.deepEqual(names('#bills-pending'), ['Open card']);
+  assert.deepEqual(names('#bills-paid'), ['Paid card', 'Paid card']);
+  click(d, '#bills-paid .item[data-id="c1"] .row');
+  assert.equal(d.querySelector('#bills-paid .acts [data-act="edit-bill"]'), null, 'a leftover never asks for the new balance');
+  assert.match(d.querySelector('#bills-paid .item[data-id="c1"]').textContent, /Left from a month before/);
+  assert.deepEqual(names('#debts-list'), ['Open card']);
+  assert.equal(d.querySelector('#debts-list .num').textContent, '1', 'the next debt is number 1');
+  assert.deepEqual(names('#debts-paid'), ['Paid card']);
+  assert.ok(d.querySelector('#debts-paid').classList.contains('collapsed'), 'shut to start');
+  assert.doesNotMatch(d.querySelector('#debts-paid').textContent, /\$/, 'no $0');
+  assert.equal(d.querySelector('#bills-paid .chip.late'), null, 'a cleared bill is never late');
+
+  // Paying the other one off, from Priority.
+  click(d, '#debts-list .item .row');
+  click(d, '[data-act="pay-debt"]');
+  d.querySelector('#f-debtpay-amount').value = '200';
+  click(d, '#f-debtpay-save');
+  assert.deepEqual(names('#bills-pending'), []);
+  assert.match(d.querySelector('#debts-list').textContent, /Every debt is paid off/);
+  assert.equal(d.querySelector('#count-debts-paid').textContent, '2');
+  assert.equal(d.querySelector('#rw-billsSum').textContent, '$0.00', 'the forecast stops counting them');
+
+  // Deleting the paid-off debt doesn't make its bill due again, and next month leaves no copies.
+  // (its row is still the open one, from the payment above)
+  click(d, '[data-act="del-debt"]');
+  click(d, '#f-ask-yes');
+  assert.deepEqual(names('#bills-pending'), []);
+  click(d, '#btnReset');
+  click(d, '#f-ask-yes');
+  assert.deepEqual(data(w).bills.map((b) => [b.id, b.dueDate]), [['b1', month(1)], ['b2', month(1)]]);
+
+  // Owing on it again: a new balance on the bill brings both back.
+  click(d, '#bills-paid .item[data-id="b1"] .row');
+  click(d, '[data-act="edit-bill"]');
+  d.querySelector('#f-bill-full').value = '80';
+  click(d, '#f-bill-save');
+  assert.deepEqual(names('#bills-later'), ['Paid card']);
+  assert.deepEqual(names('#debts-list'), ['Paid card']);
+  assert.ok(d.querySelector('#debts-paid-fold').hidden, 'the fold goes when it is empty');
+  assert.deepEqual(app.errors, []);
+  app.close();
+});
+
+test('paying a debt off by marking its bill paid keeps what was paid on the row', { timeout: 60000 }, async () => {
+  const t = new Date();
+  const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  const bills = [{ ...SAMPLE.bills[0], id: 'b1', name: 'Card', type: 'creditCard', amountFull: 200, amountMin: 35, dueDate: today, linkedDebtId: 'd1' }, SAMPLE.bills[0]].map((b, i) => (i ? { ...b, id: 'b9' } : b));
+  const debts = [{ id: 'd1', name: 'Card', balance: 200, apr: 20, promos: [], priorityRank: 1, trackedInPriority: true }];
+  const app = await open(fakeGitHub(), { before: (w) => w.localStorage.setItem('runway_v1', JSON.stringify({ ...SAMPLE, bills, debts })) });
+  const { d } = app;
+  click(d, '#bills-pending .item .row');
+  click(d, '[data-act="pay-full"]');
+  click(d, '#f-paybill-skip');
+  assert.equal(d.querySelector('#bills-paid .amt').textContent, '$200.00');
+  assert.equal(d.querySelector('#count-debts-paid').textContent, '1');
+
+  // A slip: Not paid puts the balance back and the bill is due again.
+  click(d, '#bills-paid [data-act="unpay-bill"]');
+  assert.equal(d.querySelector('#bills-pending .amt').textContent, '$200.00');
+  assert.equal(d.querySelector('#priority-total-debt').textContent, '$200.00');
+  assert.ok(d.querySelector('#debts-paid-fold').hidden);
+  assert.deepEqual(app.errors, []);
+  app.close();
+});
