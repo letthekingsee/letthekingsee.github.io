@@ -1529,7 +1529,7 @@ function openBillForm(existing){
         existing.bankAccountId=bankAccountId; existing.autopay=autopay; existing.apr=apr;
         // A leftover copy the user turns into a recurring bill is a real bill now, not a reminder.
         if(recurrence !== 'once') delete existing.carriedOver;
-        if(full > 0) delete existing.debtCleared;
+        if(full > 0 && existing.debtCleared) existing.debtCleared = false;
         bill = existing;
       } else {
         bill = { id:uid(), name:name, type:type, amountFull:full, amountMin:min, dueDate:due, payMode:mode, customAmount:customAmount, recurrence:recurrence, paid:paid, bankAccountId:bankAccountId, autopay:autopay, apr:apr, linkedDebtId:null };
@@ -1842,7 +1842,7 @@ function openSheet(html){
   document.getElementById('modalOverlay').classList.add('open');
 }
 /* A yes-or-no question. o: title, text, yes, no. */
-function ask(o, onYes){
+function ask(o, onYes, onNo){
   openSheet('<div class="form">' +
     '<div class="section-title">' + escapeHtml(o.title) + '</div>' +
     (o.text ? '<p class="sheet-text">' + escapeHtml(o.text) + '</p>' : '') +
@@ -1851,7 +1851,7 @@ function ask(o, onYes){
       '<button class="btn secondary" id="f-ask-no" type="button">' + escapeHtml(o.no || 'Cancel') + '</button>' +
     '</div></div>');
   document.getElementById('f-ask-yes').addEventListener('click', function(){ closeModal(); onYes(); });
-  document.getElementById('f-ask-no').addEventListener('click', closeModal);
+  document.getElementById('f-ask-no').addEventListener('click', function(){ closeModal(); if(onNo) onNo(); });
 }
 /* Something he should know, with one button. */
 function tell(title, text){
@@ -2080,7 +2080,7 @@ document.body.addEventListener('click', function(e){
   }
   else if(act === 'still-owed'){
     var clearedBill = DATA.bills.find(function(b){return b.id===id;});
-    if(clearedBill){ delete clearedBill.debtCleared; save(); }
+    if(clearedBill){ clearedBill.debtCleared = false; save(); }
   }
 
   else if(act === 'crew-to-account'){ AgentView.openAccountSheet(id); }
@@ -2588,6 +2588,18 @@ window.RunwayApp = {
 };
 document.getElementById('btnCrew').addEventListener('click', function(){ window.AgentView.openSheet(); });
 
+/* A bill still due whose name matches a paid-off debt it isn't linked to: asked about when the app opens, one at a
+   time, and never again once answered. */
+function maybeAskAboutPaidOffBills(){
+  var b = DebtDone.toAskAbout(DATA)[0];
+  if(!b) return false;
+  function answer(cleared){ b.debtCleared = cleared; save(); maybeAskAboutPaidOffBills(); }
+  ask({ title:'IS THIS BILL PAID OFF TOO?', yes:'Paid off', no:'Still due',
+    text:'“' + b.name + '”, ' + fmt(billAmount(b)) + (b.dueDate ? ', due ' + fmtDate(b.dueDate) : '') + '. The debt with this name is paid off. “Paid off” moves the bill under Paid and stops counting it.' },
+    function(){ answer(true); }, function(){ answer(false); });
+  return true;
+}
+
 /* ============ INIT ============ */
 renderAll();
 /* On a phone the keyboard covers the bottom of the window: the computer stops at the keyboard and its chin goes. */
@@ -2607,7 +2619,7 @@ if(window.MoveView.isOld()){
   window.MoveView.showOld();
   window.AgentSync.startIfSetUp(window.RunwayApp);
 } else {
-  if(!maybeShowDebtCatchUp()) maybeShowWeeklyBillsPopup();
+  if(!maybeShowDebtCatchUp() && !maybeAskAboutPaidOffBills()) maybeShowWeeklyBillsPopup();
   window.AgentSync.start(window.RunwayApp);
 }
 

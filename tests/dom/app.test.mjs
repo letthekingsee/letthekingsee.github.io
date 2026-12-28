@@ -244,3 +244,23 @@ test('paying a debt off by marking its bill paid keeps what was paid on the row'
   assert.deepEqual(app.errors, []);
   app.close();
 });
+
+test('debts paid off before the update: unlinked bills with that name are asked about once', { timeout: 60000 }, async () => {
+  const bills = [{ ...SAMPLE.bills[0], id: 'b1', name: 'Card' }, { ...SAMPLE.bills[0], id: 'b2', name: 'card' }, { ...SAMPLE.bills[0], id: 'b3' }];
+  const debts = [{ id: 'd1', name: 'Card', balance: 0, apr: 20, promos: [], priorityRank: 1 }];
+  const start = (saved) => open(fakeGitHub(), { before: (w) => w.localStorage.setItem('runway_v1', JSON.stringify(saved)) });
+  const app = await start({ ...SAMPLE, bills, debts });
+  assert.match(app.d.querySelector('#modalCard').textContent, /IS THIS BILL PAID OFF TOO\?/);
+  assert.equal(app.d.querySelector('#count-bills-later').textContent, '3', 'nothing is hidden before he answers');
+  click(app.d, '#f-ask-yes');
+  click(app.d, '#f-ask-no');
+  assert.equal(app.d.querySelector('#count-bills-paid').textContent, '1');
+  assert.equal(app.d.querySelector('#count-bills-later').textContent, '2');
+  const saved = data(app.w);
+  assert.deepEqual(app.errors, []);
+  app.close();
+  const again = await start(saved);
+  assert.doesNotMatch(again.d.querySelector('#modalCard').textContent, /PAID OFF TOO/);
+  assert.equal(again.d.querySelector('#count-bills-paid').textContent, '1');
+  again.close();
+});
