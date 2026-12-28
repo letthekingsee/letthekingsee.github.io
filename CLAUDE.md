@@ -50,6 +50,8 @@ when it holds something. Its bill stops being due: it rests under Paid ("Debt pa
 counts it, Start next month moves it on with no copy, and unpaid copies from months before are settled with it. Nothing
 is deleted: a balance put back brings both back. A debt added with no balance yet is not paid off (`paidOff: false`).
 NOT PAID on a bill puts what that payment took off its debt back (`debtUndo` on the bill, until the month rolls).
+It works on data saved before it existed: every $0 debt is marked when the app opens. A bill still due that has a
+paid-off debt's name but no link to it is asked about once (`toAskAbout`; `debtCleared: false` remembers Still due).
 
 ## Crew logging
 
